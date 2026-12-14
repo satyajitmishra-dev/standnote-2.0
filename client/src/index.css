@@ -1,0 +1,361 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-brand: 'Fustat', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Fustat', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-editorial: 'Fustat', -apple-system, BlinkMacSystemFont, sans-serif;
+  
+  --color-electric-blue: #0084FF;
+  --color-soft-blue: #60B1FF;
+  --color-vibrant-blue: #319AFF;
+  --color-deep-text: #171B2B;
+  --color-secondary-text: #667085;
+}
+
+:root {
+  --bg-app: #FFFFFF;
+  --bg-secondary: #F7FAFF;
+  --fg-app: #171B2B;
+  --card-app: #FFFFFF;
+  --card-fg: #171B2B;
+  --surface-app: #F7FAFF;
+  --border-app: rgba(15, 23, 42, 0.08);
+  --primary-app: #0084FF;
+  --accent-app: #60B1FF;
+  --muted-fg: #667085;
+
+  /* Claymorphism Tokens (Kept for workspace compatibility) */
+  --clay-bg: #FFFFFF;
+  --surface-clay: #FFFFFF;
+  --surface-recessed: #F7FAFF;
+  --border-clay: rgba(255, 255, 255, 0.95);
+  --border-clay-subtle: rgba(15, 23, 42, 0.08);
+  --border-clay-inset: rgba(15, 23, 42, 0.08);
+  --shadow-clay-raised: 0 10px 30px rgba(0, 132, 255, 0.06);
+  --shadow-clay-raised-sm: 0 4px 12px rgba(0, 132, 255, 0.04);
+  --shadow-clay-recessed: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-clay-elevated: 0 16px 40px rgba(0, 132, 255, 0.1);
+  --shadow-clay-btn-primary: 0 8px 24px rgba(0, 132, 255, 0.28);
+  --shadow-clay-btn-secondary: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.dark {
+  --bg-app: #0B101E;
+  --bg-secondary: #0F172A;
+  --fg-app: #F8FAFC;
+  --card-app: #111827;
+  --card-fg: #F8FAFC;
+  --surface-app: #111827;
+  --border-app: rgba(255, 255, 255, 0.08);
+  --primary-app: #319AFF;
+  --accent-app: #60B1FF;
+  --muted-fg: #94A3B8;
+
+  /* Claymorphism Tokens - Dark (Deep Navy) */
+  --clay-bg: #0B101E;
+  --surface-clay: #111827;
+  --surface-recessed: #0A0F1D;
+  --border-clay: rgba(255, 255, 255, 0.08);
+  --border-clay-subtle: rgba(255, 255, 255, 0.08);
+  --border-clay-inset: rgba(255, 255, 255, 0.06);
+  --shadow-clay-raised: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-clay-raised-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-clay-recessed: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+  --shadow-clay-elevated: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --shadow-clay-btn-primary: 0 8px 24px rgba(0, 132, 255, 0.35);
+  --shadow-clay-btn-secondary: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--fg-app);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.font-brand, .font-editorial, .font-heading {
+  font-family: var(--font-brand);
+}
+
+/* ======================================================== */
+/* CLAYMORPHISM REUSABLE UTILITY CLASSES                    */
+/* ======================================================== */
+
+/* 1. Raised Clay Card */
+.clay-card {
+  background-color: var(--surface-clay);
+  box-shadow: var(--shadow-clay-raised);
+  border: 1px solid var(--border-clay-subtle);
+  border-radius: 18px;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.clay-card-interactive {
+  background-color: var(--surface-clay);
+  box-shadow: var(--shadow-clay-raised);
+  border: 1px solid var(--border-clay-subtle);
+  border-radius: 18px;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+.clay-card-interactive:hover {
+  box-shadow: var(--shadow-clay-elevated);
+  transform: translateY(-2px);
+  border-color: rgba(156, 99, 143, 0.35);
+}
+.clay-card-interactive:active {
+  transform: translateY(0);
+  box-shadow: var(--shadow-clay-raised-sm);
+}
+
+/* 2. Recessed Clay Surface (Inputs, timeline tracks, search) */
+.clay-inset {
+  background-color: var(--surface-recessed);
+  box-shadow: var(--shadow-clay-recessed);
+  border: 1px solid var(--border-clay-inset);
+  border-radius: 12px;
+}
+
+.clay-input {
+  background-color: var(--surface-recessed);
+  box-shadow: var(--shadow-clay-recessed);
+  border: 1px solid var(--border-clay-inset);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.clay-input:focus {
+  outline: none;
+  border-color: #9C638F;
+  box-shadow: var(--shadow-clay-recessed), 0 0 0 2px rgba(156, 99, 143, 0.2);
+}
+
+/* 3. Elevated Floating Surface (Modals, Popovers, Drawers) */
+.clay-elevated {
+  background-color: var(--surface-clay);
+  box-shadow: var(--shadow-clay-elevated);
+  border: 1px solid var(--border-clay-subtle);
+  border-radius: 22px;
+}
+
+/* 4. Clay Buttons */
+.clay-btn-primary {
+  background: linear-gradient(135deg, #A76E9B 0%, #9C638F 100%);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-clay-btn-primary);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  font-weight: 600;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.clay-btn-primary:hover {
+  background: linear-gradient(135deg, #B57AAA 0%, #8D5480 100%);
+  transform: translateY(-1px);
+}
+.clay-btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.clay-btn-secondary {
+  background-color: var(--surface-clay);
+  color: var(--fg-app);
+  box-shadow: var(--shadow-clay-btn-secondary);
+  border: 1px solid var(--border-clay-subtle);
+  border-radius: 12px;
+  font-weight: 500;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.clay-btn-secondary:hover {
+  transform: translateY(-1px);
+  border-color: rgba(156, 99, 143, 0.3);
+}
+.clay-btn-secondary:active {
+  transform: translateY(1px);
+  box-shadow: var(--shadow-clay-recessed);
+}
+
+.clay-btn-peach {
+  background: linear-gradient(135deg, #FFE0B8 0%, #FED4A0 100%);
+  color: #2A1C2A;
+  box-shadow: 4px 4px 12px rgba(254, 212, 160, 0.35), -2px -2px 8px rgba(255, 255, 255, 0.8), inset 1px 1px 2px rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
+  font-weight: 600;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.clay-btn-peach:hover {
+  transform: translateY(-1px);
+}
+.clay-btn-peach:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 5px rgba(100, 60, 20, 0.2);
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 99, 143, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 99, 143, 0.45);
+}
+
+/* ======================================================== */
+/* LIQUID GLASS DESIGN SYSTEM                               */
+/* ======================================================== */
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.30);
+  backdrop-filter: blur(50px);
+  -webkit-backdrop-filter: blur(50px);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  border-radius: 16px;
+  box-shadow: inset 0px 4px 4px rgba(255, 255, 255, 0.25), 0 8px 32px 0 rgba(0, 132, 255, 0.04);
+}
+.dark .glass-surface {
+  background: rgba(17, 24, 39, 0.40);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0px 1px 2px rgba(255, 255, 255, 0.12), 0 10px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
+.glass-elevated {
+  background: rgba(255, 255, 255, 0.48);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: inset 0px 4px 6px rgba(255, 255, 255, 0.50), 0 12px 36px rgba(0, 132, 255, 0.08);
+}
+.dark .glass-elevated {
+  background: rgba(17, 24, 39, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0px 1px 3px rgba(255, 255, 255, 0.16), 0 16px 40px rgba(0, 0, 0, 0.60);
+}
+
+.glass-card-interactive {
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 18px;
+  box-shadow: inset 0px 3px 4px rgba(255, 255, 255, 0.35), 0 6px 20px rgba(0, 132, 255, 0.04);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, background 0.2s ease;
+}
+.dark .glass-card-interactive {
+  background: rgba(17, 24, 39, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0px 1px 2px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.glass-card-interactive:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(0, 132, 255, 0.25);
+  box-shadow: inset 0px 4px 6px rgba(255, 255, 255, 0.55), 0 12px 30px rgba(0, 132, 255, 0.10);
+}
+.dark .glass-card-interactive:hover {
+  background: rgba(17, 24, 39, 0.65);
+  border-color: rgba(96, 177, 255, 0.3);
+  box-shadow: inset 0px 1px 3px rgba(255, 255, 255, 0.18), 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.glass-recessed {
+  background: rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.03);
+}
+.dark .glass-recessed {
+  background: rgba(15, 23, 42, 0.50);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+
+.glass-btn-primary {
+  background: rgba(0, 132, 255, 0.88);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0px 4px 4px rgba(255, 255, 255, 0.35), 0 8px 24px rgba(0, 132, 255, 0.28);
+  font-weight: 600;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease, background 0.15s ease;
+}
+.glass-btn-primary:hover {
+  transform: scale(1.02);
+  background: rgba(0, 120, 245, 0.98);
+  box-shadow: inset 0px 4px 6px rgba(255, 255, 255, 0.45), 0 12px 30px rgba(0, 132, 255, 0.40);
+}
+.glass-btn-primary:active {
+  transform: scale(0.98);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.glass-btn-secondary {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  color: #171B2B;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  font-weight: 500;
+  box-shadow: inset 0px 2px 3px rgba(255, 255, 255, 0.45), 0 4px 14px rgba(0, 0, 0, 0.03);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background 0.15s ease, border-color 0.15s ease;
+}
+.dark .glass-btn-secondary {
+  background: rgba(255, 255, 255, 0.07);
+  color: #F8FAFC;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0px 1px 2px rgba(255, 255, 255, 0.1), 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.glass-btn-secondary:hover {
+  transform: scale(1.02);
+  background: rgba(255, 255, 255, 0.80);
+  border-color: rgba(0, 132, 255, 0.25);
+}
+.dark .glass-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(96, 177, 255, 0.3);
+}
+.glass-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+/* 3D Glassy Orb Hue Filter */
+.orb-electric-filter {
+  filter: hue-rotate(-55deg) saturate(250%) brightness(1.2) contrast(1.1);
+}
+
+/* Acoustic ring animation */
+@keyframes acoustic-pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+}
+.animate-acoustic-ring {
+  animation: acoustic-pulse 6s ease-in-out infinite;
+}
+

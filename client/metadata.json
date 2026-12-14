@@ -1,0 +1,6 @@
+{
+  "name": "StandNote 2.0",
+  "description": "AI-powered meeting assistant and executive productivity platform with real-time transcription, structured summaries, and action item tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

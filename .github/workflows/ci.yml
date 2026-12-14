@@ -1,0 +1,65 @@
+name: StandNote CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    name: Build & Verify Backend (Java 25)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: standnote-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Make mvnw executable
+        run: chmod +x mvnw
+      - name: Compile and package JAR
+        run: ./mvnw clean package -DskipTests
+
+  frontend:
+    name: Typecheck & Build Web App
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx tsc --noEmit
+      - run: npm run build
+
+  extension:
+    name: Typecheck & Build Chrome Extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: standnote-extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - name: Validate manifest.json
+        run: node -e "JSON.parse(require('fs').readFileSync('dist/manifest.json', 'utf8'))"
+      - name: Package Chrome Web Store ZIP
+        run: |
+          cd dist
+          zip -r ../standnote-extension-v0.1.0.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standnote-extension-dist
+          path: standnote-extension/standnote-extension-v0.1.0.zip

@@ -1,0 +1,6 @@
+{
+  "summary": "Complete Application Liquid Glass Transformation for StandNote 2.0.\n- All public and authenticated routes transformed to the premium Liquid Glass design language (Primary Blue #0084FF, Electric Blue #319AFF, Ice Blue, Deep Navy, and clean white translucent surfaces).\n- Eliminated role selection completely from LoginPage and RegisterPage; removed role switcher dropdown from TopNav.\n- Roles are strictly authoritative and server-enforced (OWNER, ADMIN, MEMBER).\n- Redesigned Meetings vault, Meeting Detail workspace (with 3D waveform visualizer and high-legibility transcript panel), Action Items deliverables, Executive Insights, Settings & Environment, Organization management, and Operations pipeline health.\n- Verified India-first pricing (₹ INR), Google Fonts (Fustat & Inter), 3D glassy webm video asset serving, build, and lint.",
+  "updatedAt": "2026-11-04T05:33:01.966124324Z",
+  "requestFeedback": true,
+  "userFacing": true
+}
