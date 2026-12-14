@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { fetchMeetings, fetchMeetingStats } from '../../features/meetings/slices/meetingsSlice';
@@ -8,12 +8,35 @@ import { TopNav } from './TopNav';
 import { Sidebar } from './Sidebar';
 import { BackendConnectionBanner } from './BackendConnectionBanner';
 import { UploadModal } from '../../features/uploads/components/UploadModal';
+import {
+  ExtensionInstallModal,
+  EXTENSION_GUIDE_DISMISSED_KEY,
+  EXTENSION_GUIDE_SHOW_FLAG,
+} from '../common/ExtensionInstallModal';
 import { LayoutDashboard, CalendarDays, CheckSquare, Sparkles, Settings, Building2, ShieldAlert } from 'lucide-react';
 
 export const DashboardLayout: React.FC = () => {
   const dispatch = useAppDispatch();
   const { themeMode } = useAppSelector((state) => state.settings);
   const { activeOrgId } = useAppSelector((state) => state.auth);
+  const [isExtensionModalOpen, setIsExtensionModalOpen] = useState(false);
+
+  useEffect(() => {
+    const shouldShow = sessionStorage.getItem(EXTENSION_GUIDE_SHOW_FLAG) === '1';
+    const isDismissed = localStorage.getItem(EXTENSION_GUIDE_DISMISSED_KEY) === 'true';
+    if (shouldShow) {
+      sessionStorage.removeItem(EXTENSION_GUIDE_SHOW_FLAG);
+      if (!isDismissed) {
+        setIsExtensionModalOpen(true);
+      }
+    }
+
+    const handleOpenGuide = () => setIsExtensionModalOpen(true);
+    window.addEventListener('standnote_open_ext_guide', handleOpenGuide);
+    return () => {
+      window.removeEventListener('standnote_open_ext_guide', handleOpenGuide);
+    };
+  }, []);
 
   useEffect(() => {
     // Re-fetch data on mount and whenever active organization changes
@@ -82,6 +105,10 @@ export const DashboardLayout: React.FC = () => {
       </div>
 
       <UploadModal />
+      <ExtensionInstallModal
+        isOpen={isExtensionModalOpen}
+        onClose={() => setIsExtensionModalOpen(false)}
+      />
 
       {/* Mobile Bottom Navigation Bar in Liquid Glass */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 glass-elevated border-t border-black/5 dark:border-white/10 flex items-center justify-around z-30 px-1 shadow-2xl overflow-x-auto">

@@ -8,7 +8,7 @@ export const API_BASE_URL = configuredUrl || 'http://localhost:8080/api/v1';
 
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 45000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',

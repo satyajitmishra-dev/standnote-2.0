@@ -35,6 +35,9 @@ export const LoginPage: React.FC = () => {
     setIsSubmitting(false);
 
     if (loginUser.fulfilled.match(result)) {
+      if (localStorage.getItem('standnote_ext_guide_dismissed') !== 'true') {
+        sessionStorage.setItem('standnote_show_ext_guide', '1');
+      }
       const pendingInviteToken = sessionStorage.getItem('standnote_pending_invitation_token');
       if (pendingInviteToken) {
         navigate(`/invitations/accept?token=${encodeURIComponent(pendingInviteToken)}`, { replace: true });

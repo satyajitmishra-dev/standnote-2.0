@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   Building2,
+  Puzzle,
 } from 'lucide-react';
 
 export const TopNav: React.FC = () => {
@@ -104,6 +105,16 @@ export const TopNav: React.FC = () => {
             ) : (
               <Sun className="w-4 h-4 text-[#0084FF]" />
             )}
+          </button>
+
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('standnote_open_ext_guide'))}
+            title="Install Chrome Extension"
+            aria-label="Install Chrome Extension"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-[#171B2B] dark:text-[#F8FAFC] glass-surface hover:border-[#0084FF]/35 transition-colors cursor-pointer"
+          >
+            <Puzzle className="w-3.5 h-3.5 text-[#0084FF] dark:text-[#60B1FF]" />
+            <span>Extension</span>
           </button>
 
           <button

@@ -12,6 +12,7 @@
   ],
   "host_permissions": [
     "http://localhost:8080/*",
+    "https://standnote-backend-pxuo.onrender.com/*",
     "https://meet.google.com/*"
   ],
   "background": {
