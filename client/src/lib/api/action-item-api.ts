@@ -11,6 +11,7 @@ import {
   CreateOpenQuestionRequest,
   UpdateOpenQuestionRequest,
   ActionExtractionJobResponse,
+  PageResponse,
 } from '../../types/api';
 
 export const actionItemApi = {
@@ -29,10 +30,14 @@ export const actionItemApi = {
   },
 
   async list(meetingId: string): Promise<ActionItemResponse[]> {
-    const res = await axiosInstance.get<ActionItemResponse[]>(
-      ENDPOINTS.ACTION_ITEMS.LIST_BY_MEETING(meetingId)
+    const res = await axiosInstance.get<PageResponse<ActionItemResponse> | ActionItemResponse[]>(
+      ENDPOINTS.ACTION_ITEMS.LIST_BY_MEETING(meetingId),
+      { params: { page: 0, size: 100 } }
     );
-    return res.data;
+    if (Array.isArray(res.data)) {
+      return res.data;
+    }
+    return Array.isArray(res.data?.content) ? res.data.content : [];
   },
 
   async create(meetingId: string, data: CreateActionItemRequest): Promise<ActionItemResponse> {

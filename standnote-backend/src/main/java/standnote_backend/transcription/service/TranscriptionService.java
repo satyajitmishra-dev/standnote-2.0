@@ -38,6 +38,7 @@ public class TranscriptionService {
     private final AudioAssetRepository audioAssetRepository;
     private final TenantSecurityService tenantSecurityService;
     private final TranscriptionProperties transcriptionProperties;
+    private final standnote_backend.transcription.provider.SpeechToTextProvider speechToTextProvider;
     private final TranscriptionStateService transcriptionStateService;
     private final TranscriptionAsyncProcessor transcriptionAsyncProcessor;
 
@@ -66,10 +67,8 @@ public class TranscriptionService {
             throw new ApiException(HttpStatus.CONFLICT, "A transcription is already pending or in progress for this recording session");
         }
 
-        String provider = transcriptionProperties.getProvider() != null ? transcriptionProperties.getProvider() : "OPENAI_WHISPER";
-        String model = (transcriptionProperties.getOpenai() != null && transcriptionProperties.getOpenai().getModel() != null)
-                ? transcriptionProperties.getOpenai().getModel()
-                : "whisper-1";
+        String provider = speechToTextProvider.getProviderName();
+        String model = speechToTextProvider.getModelName();
 
         Transcription transcription = Transcription.builder()
                 .recordingSession(session)

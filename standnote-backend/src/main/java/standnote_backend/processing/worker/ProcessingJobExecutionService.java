@@ -107,13 +107,8 @@ public class ProcessingJobExecutionService {
         if (!existingList.isEmpty() && existingList.get(0).getStatus() != TranscriptionStatus.CANCELLED) {
             transcription = transcriptionStateService.resetForRetry(existingList.get(0).getId());
         } else {
-            String provider = transcriptionProperties.getProvider() != null
-                    ? transcriptionProperties.getProvider()
-                    : "OPENAI_WHISPER";
-            String model = (transcriptionProperties.getOpenai() != null
-                    && transcriptionProperties.getOpenai().getModel() != null)
-                    ? transcriptionProperties.getOpenai().getModel()
-                    : "whisper-1";
+            String provider = audioChunkingService.getProviderName();
+            String model = audioChunkingService.getModelName();
 
             transcription = transcriptionRepository.saveAndFlush(Transcription.builder()
                     .recordingSession(session)
@@ -187,7 +182,7 @@ public class ProcessingJobExecutionService {
                 : "MOCK_GEMINI";
         String modelName = summaryProperties.getModel() != null
                 ? summaryProperties.getModel()
-                : "gemini-2.5-flash";
+                : "gemini-3.5-flash-lite";
 
         MeetingSummary summary = summaryRepository.saveAndFlush(MeetingSummary.builder()
                 .meeting(meeting)

@@ -1,10 +1,7 @@
 package standnote_backend.summary.provider;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -16,7 +13,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -32,25 +28,11 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
     public GeminiMeetingIntelligenceProvider(SummaryProperties properties) {
         this.properties = properties;
         this.objectMapper = JsonMapper.builder().build();
-
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        int timeoutMillis = Math.max(10, properties.getTimeoutSeconds()) * 1000;
-        requestFactory.setConnectTimeout(timeoutMillis);
-        requestFactory.setReadTimeout(timeoutMillis);
-
-        this.restClient = RestClient.builder()
-                .baseUrl(properties.getBaseUrl())
-                .requestFactory(requestFactory)
-                .build();
+        this.restClient = GeminiApiSupport.buildApiClient(properties, 10);
     }
 
     @Override
     public IntelligenceGenerationResult generateSummary(String prompt, String systemInstruction, String language) throws Exception {
-        String model = properties.getModel() != null ? properties.getModel() : "gemini-2.5-flash";
-        String endpoint = String.format("/models/%s:generateContent", model);
-
-        log.info("Dispatching request to Gemini API model={}", model);
-
         // Assemble Gemini payload with JSON mode
         Map<String, Object> textPart = Map.of("text", (systemInstruction != null ? systemInstruction + "\n\n" : "") + prompt);
         Map<String, Object> contentObj = Map.of("parts", List.of(textPart));
@@ -64,20 +46,18 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
                 "generationConfig", generationConfig
         );
 
-        String rawResponseBody;
+        GeminiApiSupport.GenerateContentResult apiResult;
         try {
-            rawResponseBody = restClient.post()
-                    .uri(endpoint)
-                    .header("x-goog-api-key", properties.getApiKey())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(String.class);
+            apiResult = GeminiApiSupport.generateContentWithRetry(
+                    restClient, properties, properties.getApiKey(), requestBody, "summary");
         } catch (HttpClientErrorException.TooManyRequests ex) {
             log.warn("Gemini API rate limit exceeded: status={}", ex.getStatusCode());
             throw new SummaryException(HttpStatus.TOO_MANY_REQUESTS, "GEMINI_RATE_LIMIT", "AI Provider rate limit reached. Please try again later.", ex);
         } catch (HttpClientErrorException ex) {
             log.error("Gemini API client error: status={}", ex.getStatusCode());
+            if (ex.getStatusCode().value() == 404) {
+                throw new SummaryException(HttpStatus.NOT_FOUND, "GEMINI_MODEL_NOT_FOUND", "Configured AI model is unavailable. Please update GEMINI_MODEL.", ex);
+            }
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "GEMINI_CLIENT_ERROR", "AI Provider rejected request: " + ex.getStatusText(), ex);
         } catch (HttpServerErrorException ex) {
             log.error("Gemini API server error: status={}", ex.getStatusCode());
@@ -89,6 +69,9 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
             log.error("Unexpected error invoking Gemini API: {}", ex.getMessage());
             throw new SummaryException(HttpStatus.INTERNAL_SERVER_ERROR, "GEMINI_INVOCATION_ERROR", "Failed to communicate with AI Provider.", ex);
         }
+
+        String rawResponseBody = apiResult.rawBody();
+        String modelUsed = apiResult.modelUsed();
 
         if (rawResponseBody == null || rawResponseBody.isBlank()) {
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "EMPTY_AI_RESPONSE", "Received empty response from AI Provider");
@@ -105,22 +88,12 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "NO_AI_PARTS", "AI Provider returned empty candidate parts");
         }
 
-        String jsonText = parts.get(0).path("text").asText("");
+        String jsonText = GeminiApiSupport.extractCandidateText(rootNode);
         if (jsonText.isBlank()) {
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "EMPTY_AI_TEXT", "AI Provider content part is empty");
         }
 
-        // Clean any accidental markdown fence if present
-        String cleanJson = jsonText.trim();
-        if (cleanJson.startsWith("```json")) {
-            cleanJson = cleanJson.substring(7);
-        } else if (cleanJson.startsWith("```")) {
-            cleanJson = cleanJson.substring(3);
-        }
-        if (cleanJson.endsWith("```")) {
-            cleanJson = cleanJson.substring(0, cleanJson.length() - 3);
-        }
-        cleanJson = cleanJson.trim();
+        String cleanJson = GeminiApiSupport.stripMarkdownFences(jsonText);
 
         StructuredSummaryDto structuredDto;
         try {
@@ -137,7 +110,7 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
                 .structuredContent(structuredDto)
                 .executiveSummary(executiveSummary)
                 .summaryText(summaryText)
-                .modelName(model)
+                .modelName(modelUsed)
                 .provider(getProviderName())
                 .promptVersion("v1.0")
                 .generatedAt(Instant.now())
@@ -151,7 +124,7 @@ public class GeminiMeetingIntelligenceProvider implements MeetingIntelligencePro
 
     @Override
     public String getModelName() {
-        return properties.getModel() != null ? properties.getModel() : "gemini-2.5-flash";
+        return GeminiApiSupport.resolvePrimaryModel(properties);
     }
 
     public static String renderMarkdownSummary(StructuredSummaryDto dto) {

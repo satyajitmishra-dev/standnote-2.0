@@ -49,10 +49,10 @@ function mapBackendTypeToUI(type: string): MeetingType {
 }
 
 function mapBackendMeetingToUI(dto: MeetingResponse): Meeting {
-  let duration = 1800;
+  let duration = 0;
   if (dto.actualStartTime && dto.actualEndTime) {
     const diff = (new Date(dto.actualEndTime).getTime() - new Date(dto.actualStartTime).getTime()) / 1000;
-    if (diff > 0) duration = Math.round(diff);
+    if (diff > 5) duration = Math.round(diff);
   }
 
   return {
@@ -111,28 +111,65 @@ export const meetingsService = {
 
       // Handle recordings & transcription
       if (recordings.status === 'fulfilled' && recordings.value.length > 0) {
-        const recording = recordings.value[0];
+        const recording =
+          recordings.value.find((r) => r.status === 'UPLOADED') || recordings.value[0];
+
+        if (recording.durationSeconds && recording.durationSeconds > 0) {
+          meeting.durationSeconds = Math.round(recording.durationSeconds);
+        }
+        if (recording.mimeType) {
+          meeting.mimeType = recording.mimeType;
+        }
+        if (recording.fileName) {
+          meeting.mediaFileName = recording.fileName;
+        }
+
         try {
           const download = await recordingApi.getDownloadUrl(recording.id);
           meeting.audioUrl = download.downloadUrl;
+          if (download.contentType) {
+            meeting.mimeType = download.contentType;
+          }
+          if (download.fileName) {
+            meeting.mediaFileName = download.fileName;
+          }
         } catch (_e) {
           // Download URL optional
         }
 
         try {
           const transcription = await transcriptionApi.getByRecording(recording.id);
+          if (transcription?.durationSeconds && transcription.durationSeconds > 0) {
+            meeting.durationSeconds = Math.round(transcription.durationSeconds);
+          }
           if (transcription?.id) {
             const segments = await transcriptionApi.getSegments(transcription.id);
-            meeting.transcript = segments.map(
-              (s): TranscriptSegment => ({
-                id: s.id,
-                speakerId: s.speakerLabel || 'Speaker 1',
-                speakerName: s.speakerLabel || 'Speaker 1',
-                startTime: s.startTime,
-                endTime: s.endTime,
-                text: s.text,
-              })
-            );
+            if (segments.length > 0) {
+              meeting.transcript = segments.map(
+                (s): TranscriptSegment => ({
+                  id: s.id,
+                  speakerId: s.speakerLabel || 'Speaker 1',
+                  speakerName: s.speakerLabel || 'Speaker 1',
+                  startTime: s.startTimeSeconds ?? s.startTime ?? 0,
+                  endTime: s.endTimeSeconds ?? s.endTime ?? 0,
+                  text: s.text,
+                })
+              );
+            } else {
+              const fallbackText = (transcription.transcriptText || transcription.fullText || '').trim();
+              if (fallbackText) {
+                meeting.transcript = [
+                  {
+                    id: transcription.id,
+                    speakerId: 'Speaker 1',
+                    speakerName: 'Speaker 1',
+                    startTime: 0,
+                    endTime: meeting.durationSeconds || 0,
+                    text: fallbackText,
+                  },
+                ];
+              }
+            }
           }
         } catch (_e) {
           // Transcription may not be completed yet
@@ -142,14 +179,36 @@ export const meetingsService = {
       // Handle Summary
       if (summaryDto.status === 'fulfilled' && summaryDto.value) {
         const s = summaryDto.value;
+        const sc = s.structuredContent;
         const decisionsList =
-          decisionDtos.status === 'fulfilled'
-            ? decisionDtos.value.map((d) => d.decisionText)
-            : [];
+          decisionDtos.status === 'fulfilled' && decisionDtos.value.length > 0
+            ? decisionDtos.value
+                .map((d) => {
+                  if (d.title && d.description) return `${d.title}: ${d.description}`;
+                  return d.title || d.description || d.decisionText || '';
+                })
+                .filter(Boolean)
+            : (sc?.decisions || [])
+                .map((d) => (d.description ? `${d.title}: ${d.description}` : d.title))
+                .filter(Boolean);
+
         const questionsList =
-          questionDtos.status === 'fulfilled'
-            ? questionDtos.value.map((q) => q.questionText)
-            : [];
+          questionDtos.status === 'fulfilled' && questionDtos.value.length > 0
+            ? questionDtos.value
+                .map((q) => q.question || q.questionText || '')
+                .filter(Boolean)
+            : (sc?.questions || []).map((q) => q.question).filter(Boolean);
+
+        const keyPoints =
+          (s.keyPoints && s.keyPoints.length > 0 ? s.keyPoints : null) ||
+          (sc?.highlights && sc.highlights.length > 0 ? sc.highlights : null) ||
+          (sc?.topics && sc.topics.length > 0
+            ? sc.topics.map((t) => (t.summary ? `${t.topic}: ${t.summary}` : t.topic))
+            : null) ||
+          (sc?.discussionPoints && sc.discussionPoints.length > 0
+            ? sc.discussionPoints.map((p) => p.point)
+            : []);
+
         const actionsList =
           actionItemDtos.status === 'fulfilled'
             ? actionItemDtos.value.map((a) => ({
@@ -161,8 +220,8 @@ export const meetingsService = {
             : [];
 
         meeting.summary = {
-          executiveSummary: s.executiveSummary || s.summaryText,
-          keyPoints: s.keyPoints || [],
+          executiveSummary: s.executiveSummary || sc?.executiveSummary || s.summaryText,
+          keyPoints,
           decisions: decisionsList,
           questionsRaised: questionsList,
           actionItems: actionsList,

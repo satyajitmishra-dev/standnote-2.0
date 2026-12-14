@@ -63,6 +63,8 @@ export interface Meeting {
   status: MeetingStatus;
   participants: Participant[];
   audioUrl?: string;
+  mimeType?: string;
+  mediaFileName?: string;
   summary?: MeetingSummary;
   transcript?: TranscriptSegment[];
   actionItems?: ActionItem[];

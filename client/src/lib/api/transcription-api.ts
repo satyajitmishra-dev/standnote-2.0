@@ -1,6 +1,6 @@
 import { axiosInstance } from '../../services/api/axiosInstance';
 import { ENDPOINTS } from '../../services/api/endpoints';
-import { TranscriptionResponse, TranscriptSegmentResponse } from '../../types/api';
+import { PageResponse, TranscriptionResponse, TranscriptSegmentResponse } from '../../types/api';
 
 export const transcriptionApi = {
   async start(recordingId: string): Promise<TranscriptionResponse> {
@@ -17,18 +17,28 @@ export const transcriptionApi = {
     return res.data;
   },
 
-  async getByRecording(recordingId: string): Promise<TranscriptionResponse> {
-    const res = await axiosInstance.get<TranscriptionResponse>(
+  async listByRecording(recordingId: string): Promise<TranscriptionResponse[]> {
+    const res = await axiosInstance.get<TranscriptionResponse[] | TranscriptionResponse>(
       ENDPOINTS.TRANSCRIPTIONS.BY_RECORDING(recordingId)
     );
-    return res.data;
+    return Array.isArray(res.data) ? res.data : res.data ? [res.data] : [];
+  },
+
+  async getByRecording(recordingId: string): Promise<TranscriptionResponse | null> {
+    const list = await this.listByRecording(recordingId);
+    if (list.length === 0) return null;
+    return list.find((t) => t.status === 'COMPLETED') || list[0];
   },
 
   async getSegments(transcriptionId: string): Promise<TranscriptSegmentResponse[]> {
-    const res = await axiosInstance.get<TranscriptSegmentResponse[]>(
-      ENDPOINTS.TRANSCRIPTIONS.SEGMENTS(transcriptionId)
-    );
-    return res.data;
+    const res = await axiosInstance.get<
+      PageResponse<TranscriptSegmentResponse> | TranscriptSegmentResponse[]
+    >(ENDPOINTS.TRANSCRIPTIONS.SEGMENTS(transcriptionId), {
+      params: { page: 0, size: 500 },
+    });
+    if (Array.isArray(res.data)) {
+      return res.data;
+    }
+    return Array.isArray(res.data?.content) ? res.data.content : [];
   },
 };
-

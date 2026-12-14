@@ -57,7 +57,7 @@ export const ENDPOINTS = {
     UPLOAD: (recordingId: string) => `/recordings/${recordingId}/upload`,
     AUDIO_ASSET: (recordingId: string) => `/recordings/${recordingId}/audio`,
     AUDIO_DOWNLOAD_URL: (recordingId: string) =>
-      `/recordings/${recordingId}/audio/download-url`,
+      `/recordings/${recordingId}/audio/download`,
   },
 
   TRANSCRIPTIONS: {

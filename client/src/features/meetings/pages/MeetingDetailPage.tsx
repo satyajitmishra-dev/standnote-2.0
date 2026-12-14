@@ -53,29 +53,52 @@ export const MeetingDetailPage: React.FC = () => {
   const [newTaskText, setNewTaskText] = useState('');
   const [newAssignee, setNewAssignee] = useState('');
   const [showAddAction, setShowAddAction] = useState(false);
+  const [mediaDuration, setMediaDuration] = useState<number>(0);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const mediaRef = useRef<HTMLMediaElement | null>(null);
 
   useEffect(() => {
+    setMediaDuration(0);
+    setMediaError(null);
+    dispatch(setCurrentTime(0));
     if (id) {
       dispatch(fetchMeetingDetail(id));
     }
   }, [id, dispatch]);
 
-  // Audio timeline loop
-  useEffect(() => {
-    let interval: any;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        dispatch(
-          setCurrentTime(
-            Math.min((currentTime + 1 * playbackRate), activeMeeting?.durationSeconds || 2460)
-          )
-        );
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying, currentTime, playbackRate, activeMeeting, dispatch]);
-
   const meeting = activeMeeting;
+  const mediaUrl = meeting?.audioUrl;
+  const isVideoMedia = Boolean(
+    meeting?.mimeType?.toLowerCase().startsWith('video/') ||
+      /\.(mp4|mov|mkv|m4v)(\?|$)/i.test(meeting?.mediaFileName || mediaUrl || '')
+  );
+  const effectiveDuration =
+    mediaDuration > 0 ? Math.round(mediaDuration) : meeting?.durationSeconds || 0;
+
+  // Sync Redux isPlaying state with actual HTML5 audio/video element
+  useEffect(() => {
+    const el = mediaRef.current;
+    if (!el || !mediaUrl) return;
+
+    if (isPlaying) {
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          dispatch(togglePlaying());
+        });
+      }
+    } else if (!el.paused) {
+      el.pause();
+    }
+  }, [isPlaying, mediaUrl, dispatch]);
+
+  // Sync playback speed
+  useEffect(() => {
+    if (mediaRef.current) {
+      mediaRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate, mediaUrl]);
+
   const meetingActionItems = meeting
     ? allActionItems.filter((i) => i.meetingId === meeting.id).length > 0
       ? allActionItems.filter((i) => i.meetingId === meeting.id)
@@ -83,7 +106,11 @@ export const MeetingDetailPage: React.FC = () => {
     : [];
 
   const handleSeek = (seconds: number) => {
-    dispatch(setCurrentTime(seconds));
+    const clamped = Math.max(0, effectiveDuration > 0 ? Math.min(seconds, effectiveDuration) : seconds);
+    if (mediaRef.current) {
+      mediaRef.current.currentTime = clamped;
+    }
+    dispatch(setCurrentTime(clamped));
   };
 
   const handleGenerateSummary = () => {
@@ -210,8 +237,70 @@ export const MeetingDetailPage: React.FC = () => {
         {/* Left Column: Player & Transcript Navigator (7 cols)       */}
         {/* ======================================================== */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Audio Player & Procedural 3D Visualizer Card */}
+          {/* Audio / Video Player & Procedural 3D Visualizer Card */}
           <div className="glass-elevated p-5 space-y-4 rounded-2xl">
+            {mediaUrl && isVideoMedia && (
+              <div className="overflow-hidden rounded-xl border border-slate-200/40 dark:border-slate-800/40 bg-black">
+                <video
+                  ref={mediaRef as React.RefObject<HTMLVideoElement>}
+                  src={mediaUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onLoadedMetadata={(e) => {
+                    const dur = e.currentTarget.duration;
+                    if (Number.isFinite(dur) && dur > 0) {
+                      setMediaDuration(dur);
+                    }
+                    e.currentTarget.playbackRate = playbackRate;
+                  }}
+                  onTimeUpdate={(e) => {
+                    dispatch(setCurrentTime(Math.floor(e.currentTarget.currentTime)));
+                  }}
+                  onPlay={() => {
+                    if (!isPlaying) dispatch(togglePlaying());
+                  }}
+                  onPause={() => {
+                    if (isPlaying) dispatch(togglePlaying());
+                  }}
+                  onEnded={() => {
+                    if (isPlaying) dispatch(togglePlaying());
+                  }}
+                  onError={() => setMediaError('Unable to load uploaded video stream. Try refreshing the page.')}
+                  className="w-full max-h-[340px] object-contain"
+                />
+              </div>
+            )}
+
+            {mediaUrl && !isVideoMedia && (
+              <audio
+                ref={mediaRef as React.RefObject<HTMLAudioElement>}
+                src={mediaUrl}
+                preload="metadata"
+                onLoadedMetadata={(e) => {
+                  const dur = e.currentTarget.duration;
+                  if (Number.isFinite(dur) && dur > 0) {
+                    setMediaDuration(dur);
+                  }
+                  e.currentTarget.playbackRate = playbackRate;
+                }}
+                onTimeUpdate={(e) => {
+                  dispatch(setCurrentTime(Math.floor(e.currentTarget.currentTime)));
+                }}
+                onPlay={() => {
+                  if (!isPlaying) dispatch(togglePlaying());
+                }}
+                onPause={() => {
+                  if (isPlaying) dispatch(togglePlaying());
+                }}
+                onEnded={() => {
+                  if (isPlaying) dispatch(togglePlaying());
+                }}
+                onError={() => setMediaError('Unable to load uploaded audio stream. Try refreshing the page.')}
+                className="hidden"
+              />
+            )}
+
             {/* Embedded 3D Waveform Canvas Container */}
             <div className="glass-recessed p-2 overflow-hidden rounded-xl border border-slate-200/40 dark:border-slate-800/40">
               <ThreeWaveformVisualizer
@@ -222,11 +311,23 @@ export const MeetingDetailPage: React.FC = () => {
               />
             </div>
 
+            {mediaError && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">
+                {mediaError}
+              </p>
+            )}
+
+            {!mediaUrl && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                No uploaded audio or video stream linked to this meeting yet.
+              </p>
+            )}
+
             {/* Audio Timeline & Transport Controls */}
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                 <span className="font-bold text-[#0084FF] dark:text-[#60B1FF]">{formatTime(currentTime)}</span>
-                <span>{formatTime(meeting.durationSeconds)}</span>
+                <span>{formatTime(effectiveDuration)}</span>
               </div>
 
               {/* Interactive Scrub Slider */}
@@ -234,10 +335,11 @@ export const MeetingDetailPage: React.FC = () => {
                 <input
                   type="range"
                   min={0}
-                  max={meeting.durationSeconds}
-                  value={currentTime}
+                  max={Math.max(1, effectiveDuration)}
+                  value={Math.min(currentTime, Math.max(1, effectiveDuration))}
+                  disabled={!mediaUrl}
                   onChange={(e) => handleSeek(Number(e.target.value))}
-                  className="w-full h-2 bg-transparent accent-[#0084FF] cursor-pointer block"
+                  className="w-full h-2 bg-transparent accent-[#0084FF] cursor-pointer block disabled:opacity-50"
                 />
               </div>
 
@@ -246,8 +348,9 @@ export const MeetingDetailPage: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
+                    disabled={!mediaUrl}
                     onClick={() => dispatch(togglePlaying())}
-                    className="glass-btn-primary w-11 h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md"
+                    className="glass-btn-primary w-11 h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md disabled:opacity-50"
                     aria-label={isPlaying ? 'Pause playback' : 'Play audio'}
                     title={isPlaying ? 'Pause playback' : 'Play audio'}
                   >
@@ -256,8 +359,9 @@ export const MeetingDetailPage: React.FC = () => {
 
                   <button
                     type="button"
-                    onClick={() => dispatch(setCurrentTime(Math.max(0, currentTime - 15)))}
-                    className="glass-surface min-h-[44px] min-w-[44px] p-2.5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+                    disabled={!mediaUrl}
+                    onClick={() => handleSeek(Math.max(0, currentTime - 15))}
+                    className="glass-surface min-h-[44px] min-w-[44px] p-2.5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer disabled:opacity-50"
                     aria-label="Rewind 15 seconds"
                     title="Rewind 15 seconds"
                   >
@@ -313,7 +417,14 @@ export const MeetingDetailPage: React.FC = () => {
 
             {/* Transcript Chunks — Clean flat background for legibility as requested */}
             <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-2">
-              {filteredTranscript.map((segment) => {
+              {filteredTranscript.length === 0 ? (
+                <div className="text-center py-10 text-xs text-slate-500 dark:text-slate-400">
+                  {meeting.transcript && meeting.transcript.length > 0
+                    ? 'No transcript segments match your search filter.'
+                    : 'No transcript segments available yet. Once AI transcription completes, dialogue will appear here.'}
+                </div>
+              ) : (
+                filteredTranscript.map((segment) => {
                 const isActive =
                   currentTime >= segment.startTime && currentTime <= segment.endTime;
 
@@ -347,7 +458,8 @@ export const MeetingDetailPage: React.FC = () => {
                     </p>
                   </div>
                 );
-              })}
+                })
+              )}
             </div>
           </div>
         </div>
@@ -362,11 +474,11 @@ export const MeetingDetailPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-[#0084FF]" />
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Gemini Meeting Intelligence
+                  AI Meeting Intelligence
                 </h2>
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                model: gemini-3.8-flash
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                Auto Summary
               </span>
             </div>
 
@@ -430,12 +542,18 @@ export const MeetingDetailPage: React.FC = () => {
 
               {activeTab === 'keypoints' && (
                 <ul className="space-y-2.5">
-                  {meeting.summary?.keyPoints?.map((pt, idx) => (
-                    <li key={idx} className="flex items-start gap-2 text-slate-800 dark:text-slate-200">
-                      <span className="text-[#0084FF] dark:text-[#60B1FF] font-bold text-base leading-none shrink-0">·</span>
-                      <span>{pt}</span>
+                  {meeting.summary?.keyPoints && meeting.summary.keyPoints.length > 0 ? (
+                    meeting.summary.keyPoints.map((pt, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-slate-800 dark:text-slate-200">
+                        <span className="text-[#0084FF] dark:text-[#60B1FF] font-bold text-base leading-none shrink-0">·</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="text-slate-500 dark:text-slate-400">
+                      No key points extracted yet.
                     </li>
-                  ))}
+                  )}
                 </ul>
               )}
 

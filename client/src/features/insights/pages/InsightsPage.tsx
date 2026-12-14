@@ -20,9 +20,9 @@ export const InsightsPage: React.FC = () => {
   const topThemes = [
     { name: 'Architecture & Scalability', count: 18, growth: '+24%', progress: 85 },
     { name: 'Design System & UX Standards', count: 14, growth: '+15%', progress: 68 },
-    { name: 'Spring Boot Centralized API', count: 11, growth: '+32%', progress: 54 },
+    { name: 'Platform API Reliability', count: 11, growth: '+32%', progress: 54 },
     { name: 'Enterprise SOC-2 Compliance', count: 8, growth: '+10%', progress: 42 },
-    { name: 'Procedural 3D Audio Visualizer', count: 6, growth: '+50%', progress: 30 },
+    { name: 'Product Onboarding & Growth', count: 6, growth: '+50%', progress: 30 },
   ];
 
   return (

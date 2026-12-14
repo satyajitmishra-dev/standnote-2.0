@@ -79,7 +79,7 @@ public class MeetingSummaryService {
                 : (transcription.getLanguage() != null && !transcription.getLanguage().isBlank() ? transcription.getLanguage() : "en");
 
         String providerName = (properties.getApiKey() != null && !properties.getApiKey().isBlank()) ? "GEMINI" : "MOCK_GEMINI";
-        String modelName = properties.getModel() != null ? properties.getModel() : "gemini-2.5-flash";
+        String modelName = properties.getModel() != null ? properties.getModel() : "gemini-3.5-flash-lite";
 
         MeetingSummary summary = MeetingSummary.builder()
                 .meeting(meeting)
@@ -172,7 +172,7 @@ public class MeetingSummaryService {
                 : existing.getLanguage();
 
         String providerName = (properties.getApiKey() != null && !properties.getApiKey().isBlank()) ? "GEMINI" : "MOCK_GEMINI";
-        String modelName = properties.getModel() != null ? properties.getModel() : "gemini-2.5-flash";
+        String modelName = properties.getModel() != null ? properties.getModel() : "gemini-3.5-flash-lite";
 
         MeetingSummary newSummary = MeetingSummary.builder()
                 .meeting(meeting)

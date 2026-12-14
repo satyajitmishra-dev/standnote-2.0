@@ -35,6 +35,12 @@ public class TranscriptionException extends ApiException {
         initCause(cause);
     }
 
+    public TranscriptionException(HttpStatus status, String errorCode, String message, Throwable cause) {
+        super(status, message);
+        this.errorCode = errorCode;
+        initCause(cause);
+    }
+
     public TranscriptionException(String errorCode, String message, Throwable cause) {
         super(HttpStatus.INTERNAL_SERVER_ERROR, message);
         this.errorCode = errorCode;

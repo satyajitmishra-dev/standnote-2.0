@@ -1,10 +1,7 @@
 package standnote_backend.actionitem.service;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
@@ -14,6 +11,7 @@ import standnote_backend.actionitem.dto.ExtractedOutcomesDto;
 import standnote_backend.actionitem.prompt.ActionExtractionPromptBuilder;
 import standnote_backend.summary.config.SummaryProperties;
 import standnote_backend.summary.exception.SummaryException;
+import standnote_backend.summary.provider.GeminiApiSupport;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,12 +22,18 @@ import java.util.Map;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class ActionExtractionAiService {
 
     private final SummaryProperties properties;
     private final ActionExtractionPromptBuilder promptBuilder;
+    private final RestClient restClient;
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
+
+    public ActionExtractionAiService(SummaryProperties properties, ActionExtractionPromptBuilder promptBuilder) {
+        this.properties = properties;
+        this.promptBuilder = promptBuilder;
+        this.restClient = GeminiApiSupport.buildApiClient(properties, 10);
+    }
 
     public ExtractedOutcomesDto extractOutcomes(String meetingTitle, String transcriptText, String executiveSummary) throws Exception {
         String apiKey = properties.getApiKey();
@@ -37,19 +41,6 @@ public class ActionExtractionAiService {
             log.info("Gemini API key not configured. Generating realistic mock extracted action items, decisions, and questions.");
             return generateMockOutcomes(meetingTitle);
         }
-
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        int timeoutMillis = Math.max(10, properties.getTimeoutSeconds()) * 1000;
-        requestFactory.setConnectTimeout(timeoutMillis);
-        requestFactory.setReadTimeout(timeoutMillis);
-
-        RestClient restClient = RestClient.builder()
-                .baseUrl(properties.getBaseUrl())
-                .requestFactory(requestFactory)
-                .build();
-
-        String model = properties.getModel() != null ? properties.getModel() : "gemini-2.5-flash";
-        String endpoint = String.format("/models/%s:generateContent", model);
 
         String systemInstruction = promptBuilder.buildSystemInstruction();
         String userPrompt = promptBuilder.buildUserPrompt(meetingTitle, transcriptText, executiveSummary);
@@ -68,16 +59,23 @@ public class ActionExtractionAiService {
 
         String rawResponseBody;
         try {
-            rawResponseBody = restClient.post()
-                    .uri(endpoint)
-                    .header("x-goog-api-key", apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(String.class);
+            rawResponseBody = GeminiApiSupport.generateContentWithRetry(
+                    restClient, properties, apiKey, requestBody, "outcome-extraction").rawBody();
         } catch (HttpClientErrorException.TooManyRequests ex) {
             log.warn("Gemini API rate limit exceeded during action extraction");
             throw new SummaryException(HttpStatus.TOO_MANY_REQUESTS, "GEMINI_RATE_LIMIT", "AI Provider rate limit reached. Please try again later.", ex);
+        } catch (HttpClientErrorException ex) {
+            log.error("Gemini API client error during action extraction: status={}", ex.getStatusCode());
+            if (ex.getStatusCode().value() == 404) {
+                throw new SummaryException(HttpStatus.NOT_FOUND, "GEMINI_MODEL_NOT_FOUND", "Configured AI model is unavailable. Please update GEMINI_MODEL.", ex);
+            }
+            throw new SummaryException(HttpStatus.BAD_GATEWAY, "GEMINI_CLIENT_ERROR", "AI Provider rejected extraction request: " + ex.getStatusText(), ex);
+        } catch (HttpServerErrorException ex) {
+            log.error("Gemini API server error during action extraction: status={}", ex.getStatusCode());
+            throw new SummaryException(HttpStatus.BAD_GATEWAY, "GEMINI_UPSTREAM_ERROR", "AI Provider server error occurred.", ex);
+        } catch (ResourceAccessException ex) {
+            log.error("Gemini API timeout during action extraction: {}", ex.getMessage());
+            throw new SummaryException(HttpStatus.GATEWAY_TIMEOUT, "GEMINI_TIMEOUT", "AI Provider request timed out.", ex);
         } catch (Exception ex) {
             log.error("Failed to invoke Gemini for action item extraction: {}", ex.getMessage());
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "GEMINI_EXTRACTION_ERROR", "Failed to extract outcomes from AI provider: " + ex.getMessage(), ex);
@@ -93,16 +91,7 @@ public class ActionExtractionAiService {
             throw new SummaryException(HttpStatus.BAD_GATEWAY, "NO_AI_PARTS", "AI Provider returned empty candidate parts");
         }
 
-        String jsonText = parts.get(0).path("text").asText("").trim();
-        if (jsonText.startsWith("```json")) {
-            jsonText = jsonText.substring(7);
-        } else if (jsonText.startsWith("```")) {
-            jsonText = jsonText.substring(3);
-        }
-        if (jsonText.endsWith("```")) {
-            jsonText = jsonText.substring(0, jsonText.length() - 3);
-        }
-        jsonText = jsonText.trim();
+        String jsonText = GeminiApiSupport.stripMarkdownFences(GeminiApiSupport.extractCandidateText(rootNode));
 
         try {
             return objectMapper.readValue(jsonText, ExtractedOutcomesDto.class);

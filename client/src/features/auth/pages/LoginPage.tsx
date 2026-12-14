@@ -165,11 +165,10 @@ export const LoginPage: React.FC = () => {
           <div className="p-3 rounded-xl glass-recessed text-[11px] text-[#667085] dark:text-[#94A3B8] space-y-1">
             <div className="flex items-center gap-1.5 font-semibold text-[#171B2B] dark:text-[#F8FAFC]">
               <Lock className="w-3.5 h-3.5 text-[#0084FF] dark:text-[#60B1FF]" />
-              <span>Server-Authoritative Authentication</span>
+              <span>Protected Workspace Access</span>
             </div>
             <p>
-              Your authorization role and workspace entitlements are evaluated securely by the backend
-              upon sign-in.
+              Your role and workspace access are verified automatically when you sign in.
             </p>
           </div>
 
@@ -183,7 +182,7 @@ export const LoginPage: React.FC = () => {
 
         <div className="text-center text-[11px] text-[#667085] dark:text-[#94A3B8] flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-[#0084FF] dark:text-[#60B1FF]" />
-          <span>Spring Security Bearer · Multi-Tenant Workspace</span>
+          <span>Encrypted Session · Multi-Tenant Workspace</span>
         </div>
       </div>
     </div>

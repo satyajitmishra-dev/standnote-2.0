@@ -31,6 +31,8 @@ export interface RecordingSessionResponse {
   status: RecordingStatus;
   source: RecordingSource;
   durationSeconds?: number | null;
+  mimeType?: string | null;
+  fileName?: string | null;
   errorMessage?: string | null;
   startedAt?: string | null;
   stoppedAt?: string | null;
@@ -47,9 +49,11 @@ export interface UploadAudioResponse {
 }
 
 export interface AudioDownloadUrlResponse {
+  recordingSessionId?: string;
   downloadUrl: string;
   expiresInSeconds: number;
-  format: string;
-  fileSizeBytes: number;
+  contentType?: string;
+  fileName?: string;
+  format?: string;
+  fileSizeBytes?: number;
 }
-

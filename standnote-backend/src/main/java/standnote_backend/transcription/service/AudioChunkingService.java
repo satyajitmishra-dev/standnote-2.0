@@ -52,6 +52,9 @@ public class AudioChunkingService {
             TranscriptionOptions options) throws Exception {
 
         long maxChunkSize = properties.getChunkSizeBytes();
+        if ("GEMINI".equalsIgnoreCase(speechToTextProvider.getProviderName())) {
+            maxChunkSize = Math.max(maxChunkSize, 100L * 1024 * 1024);
+        }
 
         if (fileSize > 0 && fileSize <= maxChunkSize) {
             log.info("Audio size ({} bytes) is within provider single-request limit ({} bytes). Sending directly.",
@@ -170,6 +173,14 @@ public class AudioChunkingService {
         }
 
         return timeOffsetSeconds;
+    }
+
+    public String getProviderName() {
+        return speechToTextProvider.getProviderName();
+    }
+
+    public String getModelName() {
+        return speechToTextProvider.getModelName();
     }
 
     private static int readFullyUpTo(InputStream stream, byte[] buffer) throws Exception {

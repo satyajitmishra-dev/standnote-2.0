@@ -54,6 +54,10 @@ export const authService = {
    * Authenticates user against Spring Boot backend and resolves organization tenancy.
    */
   async login(payload: LoginRequest): Promise<AuthResponse> {
+    localStorage.removeItem('standnote_token');
+    localStorage.removeItem('standnote_refresh_token');
+    delete axiosInstance.defaults.headers.common['Authorization'];
+
     const authData = await authApi.login({
       email: payload.email,
       password: payload.password,

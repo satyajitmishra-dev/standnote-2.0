@@ -62,7 +62,7 @@ public class ProcessingJobWorker {
             }
         } catch (Exception ex) {
             RetryPolicyService.FailureDecision decision =
-                    retryPolicyService.evaluate(ex, job.getAttemptCount());
+                    retryPolicyService.evaluate(ex, job.getAttemptCount(), job.getMaxAttempts());
 
             log.warn("Worker {} failed jobId={}, type={}, retryable={}, code={}: {}",
                     leaseOwner, job.getId(), job.getJobType(), decision.retryable(),

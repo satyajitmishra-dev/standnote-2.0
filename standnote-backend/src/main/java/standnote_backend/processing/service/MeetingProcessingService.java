@@ -92,7 +92,8 @@ public class MeetingProcessingService {
      * Runs summary generation and outcome extraction concurrently after transcription.
      */
     @Transactional
-    public void onJobCompleted(ProcessingJob completedJob) {
+    public void onJobCompleted(ProcessingJob detachedJob) {
+        ProcessingJob completedJob = jobRepository.findByIdWithDetails(detachedJob.getId()).orElse(detachedJob);
         UUID meetingId = completedJob.getMeeting().getId();
         List<ProcessingJob> jobs = jobRepository.findByMeetingIdOrderByCreatedAtAsc(meetingId);
 
@@ -195,7 +196,8 @@ public class MeetingProcessingService {
     }
 
     @Transactional
-    public void onJobTerminallyFailed(ProcessingJob failedJob) {
+    public void onJobTerminallyFailed(ProcessingJob detachedJob) {
+        ProcessingJob failedJob = jobRepository.findByIdWithDetails(detachedJob.getId()).orElse(detachedJob);
         UUID meetingId = failedJob.getMeeting().getId();
         User recipient = failedJob.getTriggeredBy() != null
                 ? failedJob.getTriggeredBy()
@@ -266,6 +268,9 @@ public class MeetingProcessingService {
         String currentStage;
         if (activeJob != null) {
             currentStage = activeJob.getJobType().name();
+            if (activeJob.getStatus() == ProcessingJobStatus.RETRY_SCHEDULED && activeJob.getLastErrorMessage() != null) {
+                lastErrorMessage = activeJob.getLastErrorMessage();
+            }
             status = switch (activeJob.getJobType()) {
                 case TRANSCRIBE_AUDIO -> activeJob.getStatus() == ProcessingJobStatus.PENDING
                         ? MeetingProcessingStatus.QUEUED

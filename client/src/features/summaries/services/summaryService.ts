@@ -56,18 +56,27 @@ export const summaryService = {
               actionItemApi.listQuestions(meetingId),
               actionItemApi.list(meetingId),
             ]);
+            const sc = summary.structuredContent;
+            const keyPoints =
+              (summary.keyPoints && summary.keyPoints.length > 0 ? summary.keyPoints : null) ||
+              (sc?.highlights && sc.highlights.length > 0 ? sc.highlights : null) ||
+              (sc?.topics && sc.topics.length > 0
+                ? sc.topics.map((t) => (t.summary ? `${t.topic}: ${t.summary}` : t.topic))
+                : []);
 
             return {
-              executiveSummary: summary.executiveSummary || summary.summaryText,
-              keyPoints: summary.keyPoints || [],
+              executiveSummary: summary.executiveSummary || sc?.executiveSummary || summary.summaryText,
+              keyPoints,
               decisions:
-                decisions.status === 'fulfilled'
-                  ? decisions.value.map((d) => d.decisionText)
-                  : [],
+                decisions.status === 'fulfilled' && decisions.value.length > 0
+                  ? decisions.value
+                      .map((d) => (d.title && d.description ? `${d.title}: ${d.description}` : d.title || d.description || d.decisionText || ''))
+                      .filter(Boolean)
+                  : (sc?.decisions || []).map((d) => d.title).filter(Boolean),
               questionsRaised:
-                questions.status === 'fulfilled'
-                  ? questions.value.map((q) => q.questionText)
-                  : [],
+                questions.status === 'fulfilled' && questions.value.length > 0
+                  ? questions.value.map((q) => q.question || q.questionText || '').filter(Boolean)
+                  : (sc?.questions || []).map((q) => q.question).filter(Boolean),
               actionItems:
                 actionItems.status === 'fulfilled'
                   ? actionItems.value.map((a) => ({

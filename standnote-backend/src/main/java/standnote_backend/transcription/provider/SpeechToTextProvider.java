@@ -12,6 +12,10 @@ public interface SpeechToTextProvider {
 
     String getProviderName();
 
+    default String getModelName() {
+        return "default";
+    }
+
     boolean isConfigured();
 }
 

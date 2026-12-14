@@ -3,10 +3,14 @@ package standnote_backend.transcription.provider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import standnote_backend.transcription.config.TranscriptionProperties;
 import standnote_backend.transcription.exception.TranscriptionException;
@@ -52,7 +56,7 @@ public class OpenAiTranscriptionProvider implements SpeechToTextProvider {
             byte[] audioBytes = audioStream.readAllBytes();
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
 
-            String safeFileName = (fileName != null && !fileName.isBlank()) ? fileName : "audio.webm";
+            String safeFileName = sanitizeAsciiFileName(fileName);
             body.add("file", new NamedByteArrayResource(audioBytes, safeFileName));
             body.add("model", properties.getOpenai().getModel());
             body.add("response_format", "verbose_json");
@@ -89,15 +93,91 @@ public class OpenAiTranscriptionProvider implements SpeechToTextProvider {
 
             return result;
 
+        } catch (TranscriptionException ex) {
+            throw ex;
+        } catch (HttpClientErrorException ex) {
+            int code = ex.getStatusCode().value();
+            String respBody = ex.getResponseBodyAsString();
+            log.error("OpenAI transcription client error status={}: {}", code, respBody);
+            if (code == 401 || code == 403) {
+                throw new TranscriptionException(
+                        HttpStatus.UNAUTHORIZED,
+                        "OPENAI_AUTH_ERROR",
+                        "OpenAI API key was rejected (HTTP " + code + "). Check OPENAI_API_KEY.",
+                        ex
+                );
+            }
+            if (code == 429) {
+                if (respBody != null && (respBody.contains("insufficient_quota") || respBody.contains("credit_balance_exhausted"))) {
+                    throw new TranscriptionException(
+                            HttpStatus.PAYMENT_REQUIRED,
+                            "OPENAI_QUOTA_EXCEEDED",
+                            "OpenAI API quota exceeded. Please check OpenAI billing.",
+                            ex
+                    );
+                }
+                throw new TranscriptionException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "OPENAI_RATE_LIMITED",
+                        "OpenAI transcription rate limit reached.",
+                        ex
+                );
+            }
+            throw new TranscriptionException(
+                    HttpStatus.BAD_REQUEST,
+                    "OPENAI_INVALID_AUDIO",
+                    "OpenAI rejected the audio upload (HTTP " + code + ").",
+                    ex
+            );
+        } catch (HttpServerErrorException ex) {
+            log.error("OpenAI transcription upstream error status={}: {}", ex.getStatusCode(), ex.getMessage());
+            throw new TranscriptionException(
+                    HttpStatus.BAD_GATEWAY,
+                    "OPENAI_UPSTREAM_ERROR",
+                    "OpenAI speech-to-text service returned a temporary server error.",
+                    ex
+            );
+        } catch (ResourceAccessException ex) {
+            log.error("OpenAI transcription network/timeout error: {}", ex.getMessage());
+            throw new TranscriptionException(
+                    HttpStatus.GATEWAY_TIMEOUT,
+                    "OPENAI_TIMEOUT",
+                    "Timed out waiting for OpenAI transcription.",
+                    ex
+            );
         } catch (Exception ex) {
             log.error("OpenAI transcription API call failed: {}", ex.getMessage());
-            throw new TranscriptionException("Transcription provider error: " + ex.getMessage(), ex);
+            throw new TranscriptionException(
+                    HttpStatus.BAD_GATEWAY,
+                    "TRANSCRIPTION_PROVIDER_ERROR",
+                    "Transcription provider error: " + ex.getMessage(),
+                    ex
+            );
         }
+    }
+
+    private static String sanitizeAsciiFileName(String original) {
+        String ext = ".webm";
+        if (original != null && !original.isBlank()) {
+            int dot = original.lastIndexOf('.');
+            if (dot >= 0 && dot < original.length() - 1) {
+                String candidate = original.substring(dot).replaceAll("[^a-zA-Z0-9.]", "").toLowerCase();
+                if (candidate.length() >= 2 && candidate.length() <= 10) {
+                    ext = candidate;
+                }
+            }
+        }
+        return "audio" + ext;
     }
 
     @Override
     public String getProviderName() {
         return "OPENAI_WHISPER";
+    }
+
+    @Override
+    public String getModelName() {
+        return properties.getOpenai().getModel();
     }
 
     @Override

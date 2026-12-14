@@ -32,12 +32,36 @@ const processQueue = (error: any = null) => {
   failedQueue = [];
 };
 
+const PUBLIC_ENDPOINT_PREFIXES = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/verify-email/otp',
+  '/auth/verify-email/link',
+  '/auth/resend-verification',
+  '/invitations/preview',
+  '/subscriptions/plans',
+];
+
+function isPublicEndpoint(url?: string): boolean {
+  if (!url) return false;
+  const path = url.split('?')[0];
+  return PUBLIC_ENDPOINT_PREFIXES.some((prefix) => path.endsWith(prefix) || path.includes(prefix));
+}
+
 // Request Interceptor
 axiosInstance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('standnote_token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (isPublicEndpoint(config.url)) {
+      if (config.headers) {
+        config.headers.delete('Authorization');
+      }
+    } else {
+      const token = localStorage.getItem('standnote_token');
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
     if (config.data instanceof FormData && config.headers) {
       config.headers.delete('Content-Type');
@@ -79,8 +103,13 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(new ApiError(normalizeError(error)));
     }
 
-    // 401 Unauthorized handling
-    if (error.response.status === 401 && originalRequest && !originalRequest._retry) {
+    // 401 Unauthorized handling (skip token refresh for unauthenticated/public endpoints)
+    if (
+      error.response.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isPublicEndpoint(originalRequest.url)
+    ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -106,6 +135,9 @@ axiosInstance.interceptors.response.use(
               localStorage.setItem('standnote_refresh_token', newRefreshToken);
             }
             axiosInstance.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${newToken}`;
+            }
             processQueue();
             return axiosInstance(originalRequest);
           }

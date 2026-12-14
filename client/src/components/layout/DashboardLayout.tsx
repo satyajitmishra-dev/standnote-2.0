@@ -17,9 +17,20 @@ import { LayoutDashboard, CalendarDays, CheckSquare, Sparkles, Settings, Buildin
 
 export const DashboardLayout: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { themeMode } = useAppSelector((state) => state.settings);
   const { activeOrgId } = useAppSelector((state) => state.auth);
   const [isExtensionModalOpen, setIsExtensionModalOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileSidebarOpen]);
 
   useEffect(() => {
     const shouldShow = sessionStorage.getItem(EXTENSION_GUIDE_SHOW_FLAG) === '1';
@@ -94,10 +105,16 @@ export const DashboardLayout: React.FC = () => {
       />
 
       <BackendConnectionBanner />
-      <TopNav />
+      <TopNav
+        mobileSidebarOpen={mobileSidebarOpen}
+        onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
+      />
 
       <div className="flex-1 flex w-full relative z-10">
-        <Sidebar />
+        <Sidebar
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+        />
 
         <main className="flex-1 min-w-0 pb-20 md:pb-8 overflow-y-auto">
           <Outlet />
@@ -113,13 +130,13 @@ export const DashboardLayout: React.FC = () => {
       {/* Mobile Bottom Navigation Bar in Liquid Glass */}
       <nav
         aria-label="Mobile Workspace Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 h-16 glass-elevated border-t border-black/5 dark:border-white/10 flex items-center justify-between sm:justify-around gap-1 z-30 px-2 shadow-2xl overflow-x-auto"
+        className="md:hidden fixed bottom-0 left-0 right-0 h-16 glass-elevated border-t border-black/5 dark:border-white/10 flex items-center justify-around z-30 px-2 shadow-2xl"
       >
         <NavLink
           to="/app"
           end
           className={({ isActive }) =>
-            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 rounded-lg ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }
@@ -130,7 +147,7 @@ export const DashboardLayout: React.FC = () => {
         <NavLink
           to="/app/meetings"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }
@@ -141,7 +158,7 @@ export const DashboardLayout: React.FC = () => {
         <NavLink
           to="/app/action-items"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }
@@ -152,7 +169,7 @@ export const DashboardLayout: React.FC = () => {
         <NavLink
           to="/app/insights"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }
@@ -161,37 +178,15 @@ export const DashboardLayout: React.FC = () => {
           <span>Insights</span>
         </NavLink>
         <NavLink
-          to="/app/management"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
-              isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
-            }`
-          }
-        >
-          <ShieldAlert className="w-4 h-4" />
-          <span>Ops</span>
-        </NavLink>
-        <NavLink
           to="/app/organization"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }
         >
           <Building2 className="w-4 h-4" />
           <span>Org</span>
-        </NavLink>
-        <NavLink
-          to="/app/settings"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
-              isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
-            }`
-          }
-        >
-          <Settings className="w-4 h-4" />
-          <span>Settings</span>
         </NavLink>
       </nav>
     </div>

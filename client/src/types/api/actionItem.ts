@@ -47,14 +47,17 @@ export interface UpdateDecisionRequest {
 export interface MeetingDecisionResponse {
   id: string;
   meetingId: string;
-  decisionText: string;
+  title?: string | null;
+  description?: string | null;
+  decisionText?: string | null;
+  sourceText?: string | null;
   context?: string | null;
   createdById?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export type BackendOpenQuestionStatus = 'OPEN' | 'ANSWERED';
+export type BackendOpenQuestionStatus = 'OPEN' | 'RESOLVED' | 'ANSWERED';
 
 export interface CreateOpenQuestionRequest {
   questionText: string;
@@ -68,7 +71,9 @@ export interface UpdateOpenQuestionRequest {
 export interface OpenQuestionResponse {
   id: string;
   meetingId: string;
-  questionText: string;
+  question?: string | null;
+  questionText?: string | null;
+  context?: string | null;
   status: BackendOpenQuestionStatus;
   createdById?: string;
   createdAt: string;

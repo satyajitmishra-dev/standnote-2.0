@@ -17,6 +17,17 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, UU
 
     Optional<ProcessingJob> findByIdempotencyKey(String idempotencyKey);
 
+    @Query("""
+        SELECT j FROM ProcessingJob j
+        JOIN FETCH j.organization
+        JOIN FETCH j.meeting m
+        LEFT JOIN FETCH m.createdBy
+        LEFT JOIN FETCH j.recordingSession
+        LEFT JOIN FETCH j.triggeredBy
+        WHERE j.id = :id
+        """)
+    Optional<ProcessingJob> findByIdWithDetails(@Param("id") UUID id);
+
     List<ProcessingJob> findByMeetingIdOrderByCreatedAtAsc(UUID meetingId);
 
     List<ProcessingJob> findByRecordingSessionIdOrderByCreatedAtAsc(UUID recordingSessionId);

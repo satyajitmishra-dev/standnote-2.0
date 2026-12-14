@@ -6,10 +6,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import standnote_backend.summary.config.SummaryProperties;
+import standnote_backend.transcription.provider.GeminiTranscriptionProvider;
 import standnote_backend.transcription.provider.MockSpeechToTextProvider;
 import standnote_backend.transcription.provider.OpenAiTranscriptionProvider;
 import standnote_backend.transcription.provider.SpeechToTextProvider;
 
+import java.util.Locale;
 import java.util.concurrent.Executor;
 
 @Slf4j
@@ -19,17 +22,41 @@ import java.util.concurrent.Executor;
 public class TranscriptionConfig {
 
     private final TranscriptionProperties properties;
+    private final SummaryProperties summaryProperties;
 
     @Bean
     public SpeechToTextProvider speechToTextProvider() {
-        String apiKey = properties.getOpenai().getApiKey();
-        if (apiKey != null && !apiKey.isBlank()) {
-            log.info("Configured production OpenAI SpeechToTextProvider");
-            return new OpenAiTranscriptionProvider(properties);
-        } else {
-            log.warn("OpenAI API key (OPENAI_API_KEY) not configured. Using MockSpeechToTextProvider for local processing.");
-            return new MockSpeechToTextProvider();
+        String requested = properties.getProvider() != null
+                ? properties.getProvider().trim().toUpperCase(Locale.ROOT)
+                : "GEMINI";
+
+        boolean hasGeminiKey = summaryProperties.getApiKey() != null
+                && !summaryProperties.getApiKey().isBlank();
+        boolean hasOpenAiKey = properties.getOpenai().getApiKey() != null
+                && !properties.getOpenai().getApiKey().isBlank();
+
+        if ("OPENAI".equals(requested) || "OPENAI_WHISPER".equals(requested)) {
+            if (hasOpenAiKey) {
+                log.info("Configured production OpenAI SpeechToTextProvider");
+                return new OpenAiTranscriptionProvider(properties);
+            }
+            if (hasGeminiKey) {
+                log.warn("OPENAI_API_KEY not configured; falling back to GeminiTranscriptionProvider");
+                return new GeminiTranscriptionProvider(summaryProperties);
+            }
         }
+
+        if (hasGeminiKey) {
+            log.info("Configured production Gemini SpeechToTextProvider");
+            return new GeminiTranscriptionProvider(summaryProperties);
+        }
+        if (hasOpenAiKey) {
+            log.warn("GEMINI_API_KEY not configured; falling back to OpenAiTranscriptionProvider");
+            return new OpenAiTranscriptionProvider(properties);
+        }
+
+        log.warn("Neither GEMINI_API_KEY nor OPENAI_API_KEY configured. Using MockSpeechToTextProvider.");
+        return new MockSpeechToTextProvider();
     }
 
     @Bean(name = "transcriptionTaskExecutor")
@@ -43,4 +70,3 @@ public class TranscriptionConfig {
         return executor;
     }
 }
-
