@@ -42,18 +42,18 @@ export const TopNav: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-30 w-full h-14 bg-white/70 dark:bg-[#0B101E]/80 border-b border-black/5 dark:border-white/10 backdrop-blur-md transition-colors">
-      <div className="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
+      <div className="h-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-6">
         {/* Zone 1: Brand Wordmark */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <NavLink
             to="/app"
-            className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-[#171B2B] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 group"
+            className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#171B2B] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 group"
           >
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#0084FF] to-[#319AFF] flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform">
               <Radio className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <span className="font-brand text-xl tracking-tight text-[#171B2B] dark:text-[#F8FAFC]">StandNote</span>
-            <span className="text-[10px] font-mono font-bold text-[#0084FF] dark:text-[#60B1FF] px-1.5 py-0.5 rounded-full bg-[#0084FF]/10 dark:bg-white/10 border border-[#0084FF]/20">
+            <span className="font-brand text-lg sm:text-xl tracking-tight text-[#171B2B] dark:text-[#F8FAFC]">StandNote</span>
+            <span className="hidden sm:inline-block text-[10px] font-mono font-bold text-[#0084FF] dark:text-[#60B1FF] px-1.5 py-0.5 rounded-full bg-[#0084FF]/10 dark:bg-white/10 border border-[#0084FF]/20">
               2.0
             </span>
           </NavLink>
@@ -87,16 +87,17 @@ export const TopNav: React.FC = () => {
         </nav>
 
         {/* Zone 3: Actions + Theme + Profile Menu (Server-Authoritative RBAC, No Role Switching) */}
-        <div className="flex items-center gap-3 shrink-0 relative">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 relative">
           {/* Notification Bell */}
           <NotificationBell />
 
           {/* 3-Mode Theme Toggle */}
           <button
+            type="button"
             onClick={cycleTheme}
             title={`Current theme: ${themeMode.toUpperCase()} (Click to cycle Light / Dark / System)`}
-            aria-label="Cycle theme mode"
-            className="p-2 rounded-xl text-[#667085] dark:text-[#94A3B8] glass-surface hover:text-[#171B2B] dark:hover:text-[#F8FAFC] transition-colors"
+            aria-label={`Cycle theme mode (current: ${themeMode})`}
+            className="min-h-[40px] min-w-[40px] p-2 rounded-xl text-[#667085] dark:text-[#94A3B8] glass-surface hover:text-[#171B2B] dark:hover:text-[#F8FAFC] transition-colors flex items-center justify-center"
           >
             {themeMode === 'system' ? (
               <Laptop className="w-4 h-4 text-[#0084FF] dark:text-[#60B1FF]" />
@@ -118,8 +119,10 @@ export const TopNav: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={() => dispatch(openUploadModal())}
-            className="glass-btn-primary flex items-center gap-1.5 px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 shadow-md"
+            aria-label="Upload Meeting"
+            className="glass-btn-primary min-h-[40px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs whitespace-nowrap shrink-0 shadow-md"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Upload Meeting</span>

@@ -220,6 +220,23 @@ public class EmailVerificationService {
         }
         userRepository.saveAndFlush(user);
         subscriptionService.ensureSparkSubscription(user);
+
+        try {
+            String welcomeJson = objectMapper.writeValueAsString(Map.of(
+                    "fullName", user.getFullName() != null ? user.getFullName() : "there"
+            ));
+            outboxService.enqueueEmail(
+                    EmailType.WELCOME,
+                    user.getEmail(),
+                    EmailType.WELCOME.name(),
+                    user.getId(),
+                    welcomeJson,
+                    "welcome_" + user.getId()
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to enqueue welcome email for userId={}: {}", user.getId(), ex.getMessage());
+        }
+
         log.info("Email verified for userId={}", user.getId());
     }
 

@@ -2,21 +2,61 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Activity, Sparkles, Radio } from 'lucide-react';
 
 export const HeroGlassyVisual: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [videoError, setVideoError] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.playbackRate = 0.9;
-      videoRef.current.play().catch(() => {
-        // Autoplay may be deferred until user interaction on some mobile browsers
-      });
-    }
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncPreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    syncPreference();
+    mediaQuery.addEventListener('change', syncPreference);
+    return () => mediaQuery.removeEventListener('change', syncPreference);
   }, []);
 
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsVisible(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || videoError) return;
+
+    if (prefersReducedMotion || !isVisible) {
+      video.pause();
+      return;
+    }
+
+    video.playbackRate = 0.9;
+    video.play().catch(() => {
+      // Autoplay may be deferred until user interaction on some mobile browsers
+    });
+  }, [prefersReducedMotion, isVisible, videoError]);
+
+  const showStaticFallback = videoError || prefersReducedMotion;
+
   return (
-    <div className="relative w-full max-w-[580px] lg:max-w-[640px] xl:max-w-[680px] aspect-square flex items-center justify-center select-none">
+    <div
+      ref={containerRef}
+      className="relative w-full max-w-[280px] sm:max-w-[440px] lg:max-w-[580px] xl:max-w-[640px] aspect-square mx-auto flex items-center justify-center select-none touch-pan-y overflow-hidden sm:overflow-visible"
+    >
       {/* Ambient Electric Blue Radial Glow Behind Visual */}
       <div
         className="absolute inset-4 rounded-full pointer-events-none opacity-45 dark:opacity-30 blur-3xl transition-opacity"
@@ -44,18 +84,18 @@ export const HeroGlassyVisual: React.FC = () => {
       />
 
       {/* Main 3D Glassy Orb Video */}
-      {!videoError ? (
-        <div className="relative w-full h-full flex items-center justify-center overflow-visible">
+      {!showStaticFallback ? (
+        <div className="relative w-full h-full flex items-center justify-center overflow-hidden sm:overflow-visible">
           <video
             ref={videoRef}
             autoPlay
             loop
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             onLoadedData={() => setVideoLoaded(true)}
             onError={() => setVideoError(true)}
-            className="w-[125%] h-[125%] max-w-none object-contain pointer-events-none orb-electric-filter mix-blend-screen transition-opacity duration-700"
+            className="w-[106%] h-[106%] sm:w-[118%] sm:h-[118%] lg:w-[122%] lg:h-[122%] max-w-none object-contain pointer-events-none orb-electric-filter mix-blend-screen transition-opacity duration-700"
             style={{
               opacity: videoLoaded ? 1 : 0,
             }}
@@ -78,7 +118,7 @@ export const HeroGlassyVisual: React.FC = () => {
       )}
 
       {/* StandNote Soundwave Signals Overlaying Perimeter */}
-      <div className="absolute -bottom-2 left-6 sm:left-12 glass-surface px-4 py-2.5 flex items-center gap-3 text-xs z-10 shadow-lg">
+      <div className="hidden sm:flex absolute bottom-1 sm:-bottom-2 left-2 sm:left-10 glass-surface px-3.5 sm:px-4 py-2 sm:py-2.5 items-center gap-3 text-xs z-10 shadow-lg">
         <div className="w-7 h-7 rounded-lg bg-[#0084FF]/15 text-[#0084FF] dark:text-[#60B1FF] flex items-center justify-center shrink-0">
           <Mic className="w-4 h-4" />
         </div>
@@ -93,7 +133,7 @@ export const HeroGlassyVisual: React.FC = () => {
         </div>
       </div>
 
-      <div className="absolute -top-3 right-6 sm:right-12 glass-surface px-3.5 py-2 flex items-center gap-2.5 text-xs z-10 shadow-lg">
+      <div className="hidden sm:flex absolute top-1 sm:-top-3 right-2 sm:right-10 glass-surface px-3 sm:px-3.5 py-2 items-center gap-2.5 text-xs z-10 shadow-lg">
         <Activity className="w-3.5 h-3.5 text-[#0084FF] dark:text-[#60B1FF]" />
         <span className="text-[11px] font-semibold text-[#171B2B] dark:text-[#F8FAFC]">
           Live Meeting Synthesis

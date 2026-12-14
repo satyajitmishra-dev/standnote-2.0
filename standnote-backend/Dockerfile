@@ -13,6 +13,8 @@ RUN ./mvnw clean package -DskipTests -B
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
+RUN apk add --no-cache ffmpeg
+
 RUN addgroup -S spring && adduser -S spring -G spring
 USER spring:spring
 

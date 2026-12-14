@@ -165,10 +165,15 @@ export const ThreeWaveformVisualizer: React.FC<ThreeWaveformVisualizerProps> = (
     }
 
     let dynamicScale = 1.0;
+    let isDisposed = false;
+    let isIntersecting = true;
+    let prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const animate = () => {
-      const delta = clock.getDelta();
-      const time = clock.getElapsedTime();
+    const shouldAnimate = () => !isDisposed && isIntersecting && !prefersReducedMotion;
+
+    const renderFrame = (delta: number, time: number) => {
       const { isPlaying: playing, playbackRate: rate } = stateRef.current;
 
       const targetScale = playing ? 1.0 + Math.sin(time * 6 * rate) * 0.12 : 0.85;
@@ -205,7 +210,10 @@ export const ThreeWaveformVisualizer: React.FC<ThreeWaveformVisualizerProps> = (
       barInstanced.instanceMatrix.needsUpdate = true;
 
       renderer.render(scene, camera);
+    };
 
+    const scheduleNextFrame = () => {
+      if (!shouldAnimate()) return;
       if (isSoftwareGl) {
         afterDraw(animate);
       } else {
@@ -213,7 +221,50 @@ export const ThreeWaveformVisualizer: React.FC<ThreeWaveformVisualizerProps> = (
       }
     };
 
-    animate();
+    const animate = () => {
+      if (!shouldAnimate()) return;
+      const delta = clock.getDelta();
+      const time = clock.getElapsedTime();
+      renderFrame(delta, time);
+      scheduleNextFrame();
+    };
+
+    // Always render an initial crisp static frame, then animate only when visible and allowed
+    renderFrame(0.016, 0);
+    if (shouldAnimate()) {
+      scheduleNextFrame();
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handleMotionChange = () => {
+      prefersReducedMotion = mediaQuery.matches;
+      cancelAnimationFrame(animationFrameId);
+      clearTimeout(timeoutId);
+      if (shouldAnimate()) {
+        clock.getDelta();
+        scheduleNextFrame();
+      }
+    };
+    mediaQuery.addEventListener('change', handleMotionChange);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          isIntersecting = entry.isIntersecting;
+          cancelAnimationFrame(animationFrameId);
+          clearTimeout(timeoutId);
+          if (shouldAnimate()) {
+            clock.getDelta();
+            scheduleNextFrame();
+          }
+        },
+        { threshold: 0.05 }
+      );
+      observer.observe(container);
+    }
 
     // Handle container resize
     const handleResize = () => {
@@ -223,12 +274,18 @@ export const ThreeWaveformVisualizer: React.FC<ThreeWaveformVisualizerProps> = (
       camera.aspect = newW / newH;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
+      if (!shouldAnimate()) {
+        renderer.render(scene, camera);
+      }
     };
 
     window.addEventListener('resize', handleResize);
 
     return () => {
+      isDisposed = true;
       window.removeEventListener('resize', handleResize);
+      mediaQuery.removeEventListener('change', handleMotionChange);
+      observer?.disconnect();
       cancelAnimationFrame(animationFrameId);
       clearTimeout(timeoutId);
 
@@ -251,11 +308,11 @@ export const ThreeWaveformVisualizer: React.FC<ThreeWaveformVisualizerProps> = (
   }, []);
 
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#2A1C2A]/90 to-[#1B111B] border border-[#432E43] ${className}`}>
-      <div ref={mountRef} className="w-full h-full min-h-[160px] cursor-grab active:cursor-grabbing" />
+    <div className={`relative flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-[#0F172A] to-[#0B101E] border border-white/10 touch-pan-y ${className}`}>
+      <div ref={mountRef} className="w-full h-full min-h-[160px] cursor-grab active:cursor-grabbing touch-pan-y" />
       {/* Sleek bottom indicator with zero occluding widgets */}
-      <div className="absolute bottom-2.5 px-3 py-1 bg-[#1B111B]/80 border border-[#432E43] rounded-md text-[11px] font-medium text-[#FED4A0] tracking-wide backdrop-blur-none flex items-center gap-2 pointer-events-none">
-        <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-[#FED4A0]' : 'bg-[#9C638F]'}`} />
+      <div className="absolute bottom-2.5 px-3 py-1 bg-[#0B101E]/85 border border-white/15 rounded-md text-[11px] font-medium text-[#60B1FF] tracking-wide flex items-center gap-2 pointer-events-none">
+        <span className={`w-1.5 h-1.5 rounded-full ${isPlaying ? 'bg-[#0084FF]' : 'bg-slate-400'}`} />
         <span>{isPlaying ? `Waveform Live (${playbackRate}x)` : 'Audio Paused · Ready'}</span>
       </div>
     </div>

@@ -18,10 +18,10 @@ public class ProcessingProperties {
     private boolean enabled = true;
 
     @NotNull
-    private Duration pollInterval = Duration.ofSeconds(5);
+    private Duration pollInterval = Duration.ofSeconds(2);
 
     @Min(1)
-    private int workerConcurrency = 2;
+    private int workerConcurrency = 3;
 
     @Min(1)
     private int jobMaxAttempts = 5;

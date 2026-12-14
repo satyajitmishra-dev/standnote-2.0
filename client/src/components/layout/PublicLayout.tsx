@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { setThemeMode, ThemeMode } from '../../features/settings/settingsSlice';
@@ -17,6 +17,27 @@ export const PublicLayout: React.FC = () => {
   const dispatch = useAppDispatch();
   const { themeMode } = useAppSelector((state) => state.settings);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        mobileMenuButtonRef.current?.focus();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
 
   const cycleTheme = () => {
     const modes: ThemeMode[] = ['system', 'light', 'dark'];
@@ -51,8 +72,8 @@ export const PublicLayout: React.FC = () => {
       />
 
       {/* Floating Sticky Liquid Glass Top Navigation */}
-      <div className="sticky top-4 sm:top-6 z-40 w-full px-4 sm:px-6 pointer-events-none">
-        <header className="max-w-5xl mx-auto h-16 rounded-2xl glass-elevated px-4 sm:px-6 flex items-center justify-between gap-4 pointer-events-auto shadow-lg border border-black/5 dark:border-white/10">
+      <div className="sticky top-3 sm:top-6 z-40 w-full px-3 sm:px-6 pointer-events-none">
+        <header className="max-w-5xl mx-auto h-16 rounded-2xl glass-elevated px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 pointer-events-auto shadow-lg border border-black/5 dark:border-white/10">
           {/* Brand Wordmark */}
           <NavLink
             to="/"
@@ -121,13 +142,14 @@ export const PublicLayout: React.FC = () => {
           </nav>
 
           {/* Right Action Cluster: Theme Switcher + Auth CTAs */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* 3-Mode Theme Selector */}
             <button
+              type="button"
               onClick={cycleTheme}
               title={`Theme: ${themeMode.toUpperCase()} (Click to cycle Light / Dark / System)`}
-              aria-label="Cycle theme mode"
-              className="p-2 rounded-xl text-[#667085] dark:text-[#94A3B8] glass-surface hover:text-[#171B2B] dark:hover:text-[#F8FAFC] transition-colors flex items-center gap-1.5 text-xs font-mono"
+              aria-label={`Cycle theme mode (current: ${themeMode})`}
+              className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-2 rounded-xl text-[#667085] dark:text-[#94A3B8] glass-surface hover:text-[#171B2B] dark:hover:text-[#F8FAFC] transition-colors flex items-center justify-center gap-1.5 text-xs font-mono"
             >
               {themeMode === 'system' ? (
                 <>
@@ -149,7 +171,7 @@ export const PublicLayout: React.FC = () => {
 
             <NavLink
               to="/login"
-              className="hidden sm:inline-block text-xs font-semibold text-[#667085] dark:text-[#94A3B8] hover:text-[#171B2B] dark:hover:text-[#F8FAFC] px-3 py-2 transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center min-h-[44px] text-xs font-semibold text-[#667085] dark:text-[#94A3B8] hover:text-[#171B2B] dark:hover:text-[#F8FAFC] px-3 py-2 transition-colors whitespace-nowrap"
             >
               Sign In
             </NavLink>
@@ -157,7 +179,7 @@ export const PublicLayout: React.FC = () => {
             {/* Electric Blue Glass CTA with Circular Arrow */}
             <NavLink
               to="/register"
-              className="glass-btn-primary flex items-center gap-2 px-4 py-2 text-xs whitespace-nowrap"
+              className="hidden sm:inline-flex glass-btn-primary items-center gap-2 px-4 py-2 min-h-[44px] text-xs whitespace-nowrap"
             >
               <span>Get Started</span>
               <div className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center">
@@ -167,9 +189,13 @@ export const PublicLayout: React.FC = () => {
 
             {/* Mobile Menu Toggle */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-[#667085] dark:text-[#94A3B8] glass-surface rounded-xl"
-              aria-label="Toggle navigation menu"
+              ref={mobileMenuButtonRef}
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="public-mobile-drawer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="md:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-[#667085] dark:text-[#94A3B8] glass-surface rounded-xl"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -178,43 +204,56 @@ export const PublicLayout: React.FC = () => {
 
         {/* Mobile Slide-out Liquid Glass Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden max-w-5xl mx-auto mt-2 glass-elevated px-4 py-4 space-y-3 pointer-events-auto shadow-2xl border border-black/5 dark:border-white/10 animate-in slide-in-from-top-2 duration-150">
-            <nav className="flex flex-col gap-2 text-sm font-medium">
+          <div
+            id="public-mobile-drawer"
+            role="dialog"
+            aria-label="Mobile Navigation"
+            className="md:hidden max-w-5xl mx-auto mt-2 glass-elevated px-4 py-4 space-y-3 pointer-events-auto shadow-2xl border border-black/5 dark:border-white/10 animate-in slide-in-from-top-2 duration-150"
+          >
+            <nav className="flex flex-col gap-2 text-sm font-medium" aria-label="Primary Mobile Navigation">
               <NavLink
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl glass-surface"
+                className="min-h-[44px] flex items-center px-3.5 py-2.5 rounded-xl glass-surface text-[#171B2B] dark:text-[#F8FAFC]"
               >
                 Product
               </NavLink>
               <NavLink
                 to="/features"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl glass-surface"
+                className="min-h-[44px] flex items-center px-3.5 py-2.5 rounded-xl glass-surface text-[#171B2B] dark:text-[#F8FAFC]"
               >
                 Features
               </NavLink>
               <NavLink
                 to="/how-it-works"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl glass-surface"
+                className="min-h-[44px] flex items-center px-3.5 py-2.5 rounded-xl glass-surface text-[#171B2B] dark:text-[#F8FAFC]"
               >
                 How It Works
               </NavLink>
               <NavLink
                 to="/pricing"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 rounded-xl glass-surface"
+                className="min-h-[44px] flex items-center px-3.5 py-2.5 rounded-xl glass-surface text-[#171B2B] dark:text-[#F8FAFC]"
               >
                 Pricing
               </NavLink>
-              <div className="border-t border-black/5 dark:border-white/10 pt-2 flex items-center justify-between">
+              <div className="border-t border-black/5 dark:border-white/10 pt-3 grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
                 <NavLink
                   to="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 text-xs font-semibold text-[#0084FF] dark:text-[#60B1FF]"
+                  className="min-h-[44px] flex items-center justify-center px-3 py-2.5 rounded-xl glass-surface text-xs font-semibold text-[#0084FF] dark:text-[#60B1FF]"
                 >
-                  Sign In to Workspace
+                  Sign In
+                </NavLink>
+                <NavLink
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="min-h-[44px] glass-btn-primary flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold"
+                >
+                  <span>Get Started</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </NavLink>
               </div>
             </nav>

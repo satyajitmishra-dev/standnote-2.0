@@ -82,13 +82,28 @@ export const MeetingProcessingBanner: React.FC<Props> = ({ meetingId, onComplete
     }
 
     const controller = new AbortController();
-    const interval = window.setInterval(() => {
-      void loadStatus(controller.signal);
-    }, 4000);
+    const startedAt = Date.now();
+    let timerId: number | undefined;
+    let cancelled = false;
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      const elapsedMs = Date.now() - startedAt;
+      const delayMs = elapsedMs < 30_000 ? 2000 : 4000;
+      timerId = window.setTimeout(async () => {
+        await loadStatus(controller.signal);
+        scheduleNext();
+      }, delayMs);
+    };
+
+    scheduleNext();
 
     return () => {
+      cancelled = true;
       controller.abort();
-      window.clearInterval(interval);
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
     };
   }, [statusData?.status, loadStatus]);
 

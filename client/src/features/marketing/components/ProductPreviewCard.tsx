@@ -39,8 +39,8 @@ export const ProductPreviewCard: React.FC = () => {
 
       {/* Top Banner / Meeting Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-black/5 dark:border-white/10">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        <div className="space-y-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#0084FF]/10 text-[#0084FF] dark:text-[#60B1FF] border border-[#0084FF]/15">
               Sprint 14 Review
             </span>
@@ -112,8 +112,9 @@ export const ProductPreviewCard: React.FC = () => {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
+              className={`min-h-[44px] flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
                 isActive
                   ? 'bg-[#0084FF] text-white shadow-md'
                   : 'text-[#667085] dark:text-[#94A3B8] hover:text-[#171B2B] dark:hover:text-[#F8FAFC] glass-surface hover:border-[#0084FF]/25'

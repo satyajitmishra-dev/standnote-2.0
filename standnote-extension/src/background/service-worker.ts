@@ -18,7 +18,7 @@ import {
 
 const RECORDING_STATE_STORAGE_KEY = 'standnote_ext_recording_state';
 const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
-const MULTIPART_THRESHOLD_BYTES = 200 * 1024 * 1024; // >200 MB uses direct-to-R2 multipart
+const MULTIPART_THRESHOLD_BYTES = 10 * 1024 * 1024; // >10 MB uses direct-to-R2 multipart
 
 let inFlightStop: Promise<RecordingStateResponse> | null = null;
 let inFlightUpload: Promise<RecordingStateResponse> | null = null;

@@ -93,7 +93,8 @@ export const recordingApi = {
     blob: Blob,
     fileName: string
   ): Promise<AudioUploadResponse> {
-    const partSizeBytes = 10 * 1024 * 1024;
+    const partSizeBytes =
+      blob.size > 200 * 1024 * 1024 ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
     const initRes = await apiRequest<{
       uploadId: string;
       parts: Array<{ partNumber: number; expectedBytes: number; presignedUrl: string }>;
@@ -108,22 +109,52 @@ export const recordingApi = {
     });
 
     const completedParts: Array<{ partNumber: number; eTag: string }> = [];
-    try {
-      for (const part of initRes.parts) {
-        const start = (part.partNumber - 1) * partSizeBytes;
-        const end = Math.min(start + part.expectedBytes, blob.size);
-        const chunk = blob.slice(start, end);
+    const uploadPartWithRetry = async (part: {
+      partNumber: number;
+      expectedBytes: number;
+      presignedUrl: string;
+    }) => {
+      const start = (part.partNumber - 1) * partSizeBytes;
+      const end = Math.min(start + part.expectedBytes, blob.size);
+      const chunk = blob.slice(start, end);
 
-        const putRes = await fetch(part.presignedUrl, {
-          method: 'PUT',
-          body: chunk,
-        });
-        if (!putRes.ok) {
-          throw new Error(`Storage part upload failed (HTTP ${putRes.status})`);
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const putRes = await fetch(part.presignedUrl, {
+            method: 'PUT',
+            body: chunk,
+          });
+          if (putRes.ok) {
+            const eTag = putRes.headers.get('ETag') || `"part-${part.partNumber}"`;
+            return { partNumber: part.partNumber, eTag };
+          }
+          const retryable = putRes.status === 429 || putRes.status >= 500;
+          lastErr = new Error(`Storage part ${part.partNumber} upload failed (HTTP ${putRes.status})`);
+          if (!retryable || attempt === 2) break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 2) break;
         }
-        const eTag = putRes.headers.get('ETag') || `"part-${part.partNumber}"`;
-        completedParts.push({ partNumber: part.partNumber, eTag });
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
       }
+      throw lastErr instanceof Error ? lastErr : new Error(`Part ${part.partNumber} upload failed`);
+    };
+
+    try {
+      const concurrency = Math.min(4, Math.max(1, initRes.parts.length));
+      let nextIndex = 0;
+
+      const workers = Array.from({ length: concurrency }, async () => {
+        while (nextIndex < initRes.parts.length) {
+          const currentIndex = nextIndex++;
+          const result = await uploadPartWithRetry(initRes.parts[currentIndex]);
+          completedParts.push(result);
+        }
+      });
+
+      await Promise.all(workers);
+      completedParts.sort((a, b) => a.partNumber - b.partNumber);
 
       return await apiRequest<AudioUploadResponse>(
         `/recordings/${recordingId}/uploads/${initRes.uploadId}/complete`,

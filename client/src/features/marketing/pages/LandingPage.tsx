@@ -25,14 +25,14 @@ import { FaqAccordion } from '../components/FaqAccordion';
 
 export const LandingPage: React.FC = () => {
   return (
-    <div className="space-y-24 sm:space-y-32 py-4 sm:py-8">
+    <div className="space-y-16 sm:space-y-24 lg:space-y-32 py-2 sm:py-8">
       {/* ======================================================== */}
       {/* 1. HERO SECTION — MAIN VISUAL EXPERIENCE                 */}
       {/* ======================================================== */}
-      <section className="relative w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14 pb-12 sm:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          {/* Left Column: Marketing Content (7 cols) */}
-          <div className="lg:col-span-7 space-y-6 sm:space-y-8 z-10 text-left">
+      <section className="relative w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-12 lg:pt-14 pb-10 sm:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-8 items-center">
+          {/* Marketing Content (Left on Desktop, Below 3D Visual on Mobile) */}
+          <div className="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-7 z-10 text-center lg:text-left">
             {/* Dynamic Rotating Headline with Fustat Typography */}
             <HeroRotatingHeadline />
 
@@ -76,8 +76,8 @@ export const LandingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: 3D Glassy Orb Visual (5 cols) */}
-          <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end">
+          {/* 3D Glassy Orb Visual (Above Heading on Mobile, Right on Desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-5 relative flex items-center justify-center lg:justify-end">
             <HeroGlassyVisual />
           </div>
         </div>
@@ -325,7 +325,7 @@ export const LandingPage: React.FC = () => {
       {/* 6. TRUSTED CAPABILITY STATEMENT (No fake logos)          */}
       {/* ======================================================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="glass-surface p-8 sm:p-12 rounded-3xl border border-black/5 dark:border-white/10 text-center space-y-4">
+        <div className="glass-surface p-6 sm:p-10 md:p-12 rounded-3xl border border-black/5 dark:border-white/10 text-center space-y-4">
           <div className="text-xs font-mono font-bold uppercase tracking-widest text-[#0084FF] dark:text-[#60B1FF]">
             Architectural Reliability
           </div>
@@ -363,8 +363,8 @@ export const LandingPage: React.FC = () => {
       {/* ======================================================== */}
       {/* 8. FINAL CTA BANNER                                      */}
       {/* ======================================================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-20">
-        <div className="glass-elevated p-8 sm:p-14 text-center space-y-6 rounded-3xl border border-black/5 dark:border-white/10 relative overflow-hidden shadow-2xl">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 sm:pb-20">
+        <div className="glass-elevated p-6 sm:p-10 md:p-14 text-center space-y-5 sm:space-y-6 rounded-3xl border border-black/5 dark:border-white/10 relative overflow-hidden shadow-2xl">
           <div
             className="absolute -top-12 -right-12 w-64 h-64 rounded-full bg-[#60B1FF]/30 blur-3xl pointer-events-none"
             aria-hidden="true"
@@ -386,10 +386,10 @@ export const LandingPage: React.FC = () => {
             Capture what matters, understand what was discussed, and leave every meeting with clear next steps.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 pt-2">
             <NavLink
               to="/register"
-              className="glass-btn-primary px-8 py-4 text-sm font-semibold flex items-center gap-2.5 shadow-xl hover:shadow-2xl transition-all"
+              className="glass-btn-primary min-h-[48px] px-6 sm:px-8 py-3.5 text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xl hover:shadow-2xl transition-all"
             >
               <span>Get Started with StandNote</span>
               <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center">
@@ -398,7 +398,7 @@ export const LandingPage: React.FC = () => {
             </NavLink>
             <NavLink
               to="/how-it-works"
-              className="glass-btn-secondary px-6 py-4 text-sm font-semibold whitespace-nowrap"
+              className="glass-btn-secondary min-h-[48px] px-6 py-3.5 text-sm font-semibold flex items-center justify-center whitespace-nowrap"
             >
               Explore How It Works
             </NavLink>

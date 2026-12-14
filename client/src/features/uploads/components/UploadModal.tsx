@@ -198,15 +198,16 @@ export const UploadModal: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Recording Ingested & Transcribed
+                  Recording Uploaded &amp; AI Pipeline Started
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xs mx-auto">
-                  Ready for live 3D waveform playback and Gemini executive summarization.
+                  Transcription, Gemini summary, decisions, and action items are processing automatically.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={handleNavigateToMeeting}
-                className="glass-btn-primary mt-2 px-5 py-2.5 text-xs font-semibold cursor-pointer"
+                className="glass-btn-primary min-h-[44px] mt-2 px-5 py-2.5 text-xs font-semibold cursor-pointer"
               >
                 Open Meeting Workspace
               </button>
@@ -252,7 +253,7 @@ export const UploadModal: React.FC = () => {
                       Click to browse or drag and drop audio
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                      MP3, WAV, M4A, MP4 (Max 150MB)
+                      MP3, WAV, M4A, MP4, WebM (up to plan limit: 100 MB – 5 GB)
                     </p>
                   </div>
                 )}
@@ -300,7 +301,11 @@ export const UploadModal: React.FC = () => {
                   <div className="flex items-center justify-between text-xs font-medium">
                     <span className="flex items-center gap-1.5 text-[#0084FF]">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Ingesting audio chunks...</span>
+                      <span>
+                        {selectedFile && selectedFile.size > 10 * 1024 * 1024
+                          ? 'Uploading in parallel directly to cloud storage...'
+                          : 'Uploading recording...'}
+                      </span>
                     </span>
                     <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
                       {progress}%

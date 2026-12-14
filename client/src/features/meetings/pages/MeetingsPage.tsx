@@ -80,8 +80,9 @@ export const MeetingsPage: React.FC = () => {
         </div>
 
         <button
+          type="button"
           onClick={() => dispatch(openUploadModal())}
-          className="glass-btn-primary flex items-center gap-2 px-4 py-2.5 text-xs font-semibold self-start sm:self-auto cursor-pointer"
+          className="glass-btn-primary min-h-[44px] flex items-center gap-2 px-4 py-2.5 text-xs font-semibold self-start sm:self-auto cursor-pointer"
         >
           <Upload className="w-4 h-4" />
           <span>Upload Audio / Video</span>
@@ -103,13 +104,14 @@ export const MeetingsPage: React.FC = () => {
         </div>
 
         {/* Type Segmented Filter */}
-        <div className="glass-recessed flex items-center gap-1 p-1 overflow-x-auto">
+        <div className="glass-recessed flex items-center gap-1 p-1 overflow-x-auto max-w-full">
           {(['all', 'architecture', 'standup', 'executive', 'sprint_planning'] as const).map(
             (type) => (
               <button
                 key={type}
+                type="button"
                 onClick={() => dispatch(setTypeFilter(type))}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   filters.typeFilter === type
                     ? 'glass-surface text-[#0084FF] dark:text-[#60B1FF] font-semibold shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

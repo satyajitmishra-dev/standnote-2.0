@@ -133,8 +133,8 @@ async function startCapture(payload: {
 
   const mimeType = selectSupportedMimeType();
   const recorderOptions: MediaRecorderOptions = mimeType
-    ? { mimeType, audioBitsPerSecond: 128_000 }
-    : { audioBitsPerSecond: 128_000 };
+    ? { mimeType, audioBitsPerSecond: 64_000 }
+    : { audioBitsPerSecond: 64_000 };
 
   const mediaRecorder = new MediaRecorder(mixedDestination.stream, recorderOptions);
   const resolvedMimeType = mediaRecorder.mimeType || mimeType || 'audio/webm';

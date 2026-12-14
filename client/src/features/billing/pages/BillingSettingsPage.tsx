@@ -93,7 +93,7 @@ export const BillingSettingsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/billing/plans')}
-          className="glass-btn-primary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 rounded-xl cursor-pointer"
+          className="glass-btn-primary min-h-[44px] px-4 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 rounded-xl cursor-pointer self-start sm:self-auto"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>{usage?.plan === 'SUMMIT' ? 'View Plans' : 'Upgrade Plan'}</span>
@@ -256,7 +256,7 @@ export const BillingSettingsPage: React.FC = () => {
                   type="button"
                   onClick={handleCancelAutoPay}
                   disabled={cancelling}
-                  className="w-full py-2.5 px-3 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-500/10 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[44px] py-2.5 px-3 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-500/10 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>{cancelling ? 'Cancelling...' : 'Cancel AutoPay'}</span>

@@ -290,7 +290,7 @@ export const OrganizationPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSendingInvite || !inviteEmail.trim()}
-              className="px-5 py-2.5 text-xs font-semibold rounded-xl glass-btn-primary whitespace-nowrap cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-5 py-2.5 text-xs font-semibold rounded-xl glass-btn-primary whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               {isSendingInvite ? 'Sending...' : 'Send Invitation'}
             </button>

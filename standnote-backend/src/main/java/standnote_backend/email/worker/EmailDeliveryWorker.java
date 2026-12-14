@@ -120,6 +120,9 @@ public class EmailDeliveryWorker {
                     emailProperties.getVerification().getOtpExpirationMinutes(),
                     emailProperties.getVerification().getLinkExpirationMinutes()
             );
+            case WELCOME -> templateService.renderWelcomeEmail(
+                    payload.path("fullName").asText("there")
+            );
             case ORGANIZATION_INVITATION -> templateService.renderInvitationEmail(
                     payload.path("organizationName").asText("Workspace"),
                     payload.path("inviterName").asText("A teammate"),
@@ -127,15 +130,20 @@ public class EmailDeliveryWorker {
                     payload.path("rawToken").asText(),
                     payload.path("expirationHours").asInt(72)
             );
+            case MEETING_NOTES_READY -> templateService.renderMeetingNotesReadyEmail(
+                    payload.path("fullName").asText("there"),
+                    payload.path("organizationName").asText("StandNote Workspace"),
+                    payload.path("meetingId").asText(""),
+                    payload.path("meetingTitle").asText("Your meeting")
+            );
             case BILLING_SUBSCRIPTION_ACTIVATED,
                     BILLING_PAYMENT_SUCCESS,
                     BILLING_PAYMENT_FAILED,
                     BILLING_SUBSCRIPTION_CANCELLED,
                     BILLING_SUBSCRIPTION_EXPIRED,
                     BILLING_STORAGE_WARNING -> templateService.renderBillingEmail(
-                    payload.path("fullName").asText("there"),
-                    payload.path("subject").asText("StandNote Billing Update"),
-                    payload.path("bodyText").asText("")
+                    emailType,
+                    payload
             );
         };
     }

@@ -58,8 +58,8 @@ export const uploadService = {
       source: 'FILE_UPLOAD',
     });
 
-    // Step 3: Upload audio (direct-to-R2 multipart for >200MB, single backend stream for smaller files)
-    if (file.size > 200 * 1024 * 1024) {
+    // Step 3: Upload audio (direct-to-R2 multipart for >10MB, single backend stream for smaller files)
+    if (file.size > 10 * 1024 * 1024) {
       await recordingApi.uploadAudioMultipart(recording.id, file, onProgress, signal);
     } else {
       await recordingApi.uploadAudio(recording.id, file, onProgress, signal);

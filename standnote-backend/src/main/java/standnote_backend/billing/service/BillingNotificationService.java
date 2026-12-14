@@ -14,6 +14,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -42,7 +45,12 @@ public class BillingNotificationService {
                 planName + " Plan Activated", msg, dedup);
         enqueueBillingEmail(user, EmailType.BILLING_SUBSCRIPTION_ACTIVATED, subscriptionId,
                 "Subscription Activated: " + planName,
-                msg + (nextBillingAt != null ? " Next renewal: " + nextBillingAt : ""),
+                msg,
+                Map.of(
+                        "planName", planName,
+                        "amount", amountStr,
+                        "nextBillingAt", formatInstant(nextBillingAt)
+                ),
                 "email_sub_act_" + subscriptionId);
     }
 
@@ -55,13 +63,20 @@ public class BillingNotificationService {
             Instant nextBillingAt
     ) {
         String amountStr = formatInr(amountPaise);
+        String ref = paymentReference != null ? paymentReference : "Razorpay";
         String msg = String.format("Payment of %s for %s succeeded (Ref: %s).",
-                amountStr, planName, paymentReference != null ? paymentReference : "Razorpay");
+                amountStr, planName, ref);
         createUserNotification(user, NotificationType.PAYMENT_SUCCEEDED,
                 "Payment Successful", msg, "pay_ok_" + paymentId);
         enqueueBillingEmail(user, EmailType.BILLING_PAYMENT_SUCCESS, paymentId,
                 "StandNote Payment Receipt — " + amountStr,
-                msg + (nextBillingAt != null ? " Next billing date: " + nextBillingAt : ""),
+                msg,
+                Map.of(
+                        "planName", planName,
+                        "amount", amountStr,
+                        "paymentReference", ref,
+                        "nextBillingAt", formatInstant(nextBillingAt)
+                ),
                 "email_pay_ok_" + paymentId);
     }
 
@@ -79,18 +94,28 @@ public class BillingNotificationService {
                 "Subscription Renewal Failed", msg, dedup);
         enqueueBillingEmail(user, EmailType.BILLING_PAYMENT_FAILED, resourceId,
                 "Action Required: StandNote Payment Failed",
-                msg + (reason != null && !reason.isBlank() ? " Reason: " + reason : ""),
+                msg,
+                Map.of(
+                        "planName", planName,
+                        "reason", reason != null ? reason : ""
+                ),
                 "email_pay_fail_" + resourceId);
     }
 
     public void notifySubscriptionCancelled(User user, UUID subscriptionId, String planName, Instant endsAt) {
         String msg = endsAt != null
-                ? String.format("AutoPay for %s has been cancelled. Access remains active until %s.", planName, endsAt)
+                ? String.format("AutoPay for %s has been cancelled. Access remains active until %s.", planName, formatInstant(endsAt))
                 : String.format("Your %s subscription has been cancelled.", planName);
         createUserNotification(user, NotificationType.SUBSCRIPTION_CANCELLED,
                 "AutoPay Cancelled", msg, "sub_cancel_" + subscriptionId);
         enqueueBillingEmail(user, EmailType.BILLING_SUBSCRIPTION_CANCELLED, subscriptionId,
-                "StandNote AutoPay Cancelled", msg, "email_sub_cancel_" + subscriptionId);
+                "StandNote AutoPay Cancelled",
+                msg,
+                Map.of(
+                        "planName", planName,
+                        "endsAt", formatInstant(endsAt)
+                ),
+                "email_sub_cancel_" + subscriptionId);
     }
 
     public void notifyStorageWarning(
@@ -107,7 +132,13 @@ public class BillingNotificationService {
         createUserNotification(user, NotificationType.STORAGE_WARNING,
                 "Storage " + thresholdPct + "% Full", msg, dedup);
         enqueueBillingEmail(user, EmailType.BILLING_STORAGE_WARNING, usageId,
-                "StandNote Storage Alert (" + thresholdPct + "% Used)", msg, "email_" + dedup);
+                "StandNote Storage Alert (" + thresholdPct + "% Used)",
+                msg,
+                Map.of(
+                        "planName", planName,
+                        "thresholdPct", thresholdPct
+                ),
+                "email_" + dedup);
     }
 
     private void createUserNotification(
@@ -137,14 +168,18 @@ public class BillingNotificationService {
             UUID resourceId,
             String subject,
             String bodyText,
+            Map<String, Object> extraFields,
             String idempotencyKey
     ) {
         try {
-            String json = objectMapper.writeValueAsString(Map.of(
-                    "fullName", user.getFullName() != null ? user.getFullName() : "there",
-                    "subject", subject,
-                    "bodyText", bodyText
-            ));
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("fullName", user.getFullName() != null ? user.getFullName() : "there");
+            payload.put("subject", subject);
+            payload.put("bodyText", bodyText);
+            if (extraFields != null) {
+                payload.putAll(extraFields);
+            }
+            String json = objectMapper.writeValueAsString(payload);
             emailOutboxService.enqueueEmail(
                     emailType,
                     user.getEmail(),
@@ -157,6 +192,13 @@ public class BillingNotificationService {
             log.warn("Failed to enqueue billing email type={} for user={}: {}",
                     emailType, user.getId(), ex.getMessage());
         }
+    }
+
+    private String formatInstant(Instant instant) {
+        if (instant == null) return "";
+        return DateTimeFormatter.ofPattern("dd MMM yyyy")
+                .withZone(ZoneOffset.UTC)
+                .format(instant) + " UTC";
     }
 
     private String formatInr(long paise) {

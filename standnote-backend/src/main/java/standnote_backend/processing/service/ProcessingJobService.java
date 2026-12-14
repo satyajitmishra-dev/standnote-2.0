@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import standnote_backend.entity.organization.Organization;
 import standnote_backend.entity.user.User;
@@ -31,10 +32,10 @@ public class ProcessingJobService {
     private final ProcessingProperties properties;
 
     /**
-     * Creates a durable processing job idempotently. If a job with the same
-     * idempotencyKey already exists, returns the existing job without duplicating work.
+     * Creates a durable processing job idempotently in its own transaction boundary so
+     * concurrent parallel siblings hitting the idempotency constraint never roll back a caller tx.
      */
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public ProcessingJob createJobIfNotExists(
             Organization organization,
             Meeting meeting,

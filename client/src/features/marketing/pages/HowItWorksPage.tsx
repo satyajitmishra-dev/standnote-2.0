@@ -46,13 +46,13 @@ export const HowItWorksPage: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12 sm:space-y-16">
       {/* Header */}
       <div className="max-w-3xl space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-surface text-[#0084FF] dark:text-[#60B1FF] text-xs font-semibold border border-[#0084FF]/15">
           Execution Blueprint
         </div>
-        <h1 className="font-heading text-4xl sm:text-5xl font-bold tracking-tight text-[#171B2B] dark:text-[#F8FAFC]">
+        <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight text-[#171B2B] dark:text-[#F8FAFC]">
           How StandNote Works
         </h1>
         <p className="text-sm sm:text-base text-[#667085] dark:text-[#94A3B8] leading-relaxed">
@@ -67,7 +67,7 @@ export const HowItWorksPage: React.FC = () => {
           return (
             <div
               key={idx}
-              className="glass-card-interactive p-8 flex flex-col md:flex-row items-start gap-6"
+              className="glass-card-interactive p-5 sm:p-8 flex flex-col md:flex-row items-start gap-5 sm:gap-6"
             >
               <div className="flex items-center gap-4 shrink-0">
                 <span className="font-mono text-3xl font-bold text-[#0084FF] dark:text-[#60B1FF]">

@@ -33,6 +33,7 @@ import standnote_backend.transcription.provider.TranscriptionOptions;
 import standnote_backend.transcription.provider.TranscriptionResult;
 import standnote_backend.transcription.repository.TranscriptionRepository;
 import standnote_backend.transcription.service.AudioChunkingService;
+import standnote_backend.transcription.service.AudioPreprocessingService;
 import standnote_backend.transcription.service.TranscriptionStateService;
 
 import java.io.InputStream;
@@ -48,6 +49,7 @@ public class ProcessingJobExecutionService {
     private final RecordingSessionRepository recordingSessionRepository;
     private final AudioAssetRepository audioAssetRepository;
     private final AudioStorageService audioStorageService;
+    private final AudioPreprocessingService audioPreprocessingService;
     private final AudioChunkingService audioChunkingService;
     private final TranscriptionRepository transcriptionRepository;
     private final TranscriptionStateService transcriptionStateService;
@@ -134,12 +136,18 @@ public class ProcessingJobExecutionService {
                     .language(transcription.getLanguage())
                     .build();
 
-            try (InputStream audioStream = audioStorageService.getAudioStream(audioAsset.getObjectKey())) {
+            try (InputStream rawStream = audioStorageService.getAudioStream(audioAsset.getObjectKey());
+                 AudioPreprocessingService.PreparedAudio prepared = audioPreprocessingService.prepareForTranscription(
+                         rawStream,
+                         audioAsset.getFileSizeBytes(),
+                         audioAsset.getOriginalFileName(),
+                         audioAsset.getContentType()
+                 )) {
                 TranscriptionResult result = audioChunkingService.transcribeWithChunking(
-                        audioStream,
-                        audioAsset.getFileSizeBytes(),
-                        audioAsset.getOriginalFileName(),
-                        audioAsset.getContentType(),
+                        prepared.stream(),
+                        prepared.fileSizeBytes(),
+                        prepared.fileName(),
+                        prepared.contentType(),
                         options
                 );
                 transcriptionStateService.saveCompletedTranscription(transcriptionId, result);

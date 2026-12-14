@@ -6,11 +6,15 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.task.TaskRejectedException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import standnote_backend.processing.config.ProcessingProperties;
 import standnote_backend.processing.entity.ProcessingJob;
+import standnote_backend.processing.event.ProcessingDispatchRequestedEvent;
 import standnote_backend.processing.service.JobRecoveryService;
 import standnote_backend.processing.service.ProcessingJobService;
 import standnote_backend.processing.worker.ProcessingJobWorker;
@@ -44,7 +48,16 @@ public class ProcessingJobScheduler {
         jobRecoveryService.recoverAbandonedJobs(20);
     }
 
-    @Scheduled(fixedDelayString = "${processing.scheduler.poll-interval:5000}")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onDispatchRequested(ProcessingDispatchRequestedEvent event) {
+        try {
+            processingTaskExecutor.execute(this::pollAndDispatch);
+        } catch (TaskRejectedException ex) {
+            log.debug("Executor busy on immediate wakeup ({}); scheduled poll will claim job", event.reason());
+        }
+    }
+
+    @Scheduled(fixedDelayString = "${processing.scheduler.poll-interval:2000}")
     public void pollAndDispatch() {
         int maxConcurrency = Math.max(1, properties.getWorkerConcurrency());
         int activeCount = processingTaskExecutor.getActiveCount();

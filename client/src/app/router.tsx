@@ -1,28 +1,98 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { PublicLayout } from '../components/layout/PublicLayout';
 import { LandingPage } from '../features/marketing/pages/LandingPage';
-import { FeaturesPage } from '../features/marketing/pages/FeaturesPage';
-import { HowItWorksPage } from '../features/marketing/pages/HowItWorksPage';
-import { PricingPage } from '../features/marketing/pages/PricingPage';
-import { LoginPage } from '../features/auth/pages/LoginPage';
-import { RegisterPage } from '../features/auth/pages/RegisterPage';
-import { VerifyEmailPage } from '../features/auth/pages/VerifyEmailPage';
-import { AcceptInvitationPage } from '../features/auth/pages/AcceptInvitationPage';
 import { ProtectedRoute } from '../features/auth/ProtectedRoute';
-import { DashboardLayout } from '../components/layout/DashboardLayout';
-import { RoleDashboardRouter } from '../features/dashboard/pages/RoleDashboardRouter';
-import { MeetingsPage } from '../features/meetings/pages/MeetingsPage';
-import { MeetingDetailPage } from '../features/meetings/pages/MeetingDetailPage';
-import { ActionItemsPage } from '../features/action-items/pages/ActionItemsPage';
-import { InsightsPage } from '../features/insights/pages/InsightsPage';
-import { SettingsPage } from '../features/settings/pages/SettingsPage';
-import { OrganizationPage } from '../features/organization/pages/OrganizationPage';
-import { OperationsPage } from '../features/management/pages/OperationsPage';
-import { NotFoundPage } from '../features/auth/pages/NotFoundPage';
-import { BillingCheckoutPage } from '../features/billing/pages/BillingCheckoutPage';
-import { BillingSettingsPage } from '../features/billing/pages/BillingSettingsPage';
-import { BillingStatusPage } from '../features/billing/pages/BillingStatusPage';
+
+const FeaturesPage = lazy(() =>
+  import('../features/marketing/pages/FeaturesPage').then((m) => ({ default: m.FeaturesPage }))
+);
+const HowItWorksPage = lazy(() =>
+  import('../features/marketing/pages/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage }))
+);
+const PricingPage = lazy(() =>
+  import('../features/marketing/pages/PricingPage').then((m) => ({ default: m.PricingPage }))
+);
+const LoginPage = lazy(() =>
+  import('../features/auth/pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('../features/auth/pages/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const VerifyEmailPage = lazy(() =>
+  import('../features/auth/pages/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage }))
+);
+const AcceptInvitationPage = lazy(() =>
+  import('../features/auth/pages/AcceptInvitationPage').then((m) => ({
+    default: m.AcceptInvitationPage,
+  }))
+);
+const DashboardLayout = lazy(() =>
+  import('../components/layout/DashboardLayout').then((m) => ({ default: m.DashboardLayout }))
+);
+const RoleDashboardRouter = lazy(() =>
+  import('../features/dashboard/pages/RoleDashboardRouter').then((m) => ({
+    default: m.RoleDashboardRouter,
+  }))
+);
+const MeetingsPage = lazy(() =>
+  import('../features/meetings/pages/MeetingsPage').then((m) => ({ default: m.MeetingsPage }))
+);
+const MeetingDetailPage = lazy(() =>
+  import('../features/meetings/pages/MeetingDetailPage').then((m) => ({
+    default: m.MeetingDetailPage,
+  }))
+);
+const ActionItemsPage = lazy(() =>
+  import('../features/action-items/pages/ActionItemsPage').then((m) => ({
+    default: m.ActionItemsPage,
+  }))
+);
+const InsightsPage = lazy(() =>
+  import('../features/insights/pages/InsightsPage').then((m) => ({ default: m.InsightsPage }))
+);
+const SettingsPage = lazy(() =>
+  import('../features/settings/pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+const OrganizationPage = lazy(() =>
+  import('../features/organization/pages/OrganizationPage').then((m) => ({
+    default: m.OrganizationPage,
+  }))
+);
+const OperationsPage = lazy(() =>
+  import('../features/management/pages/OperationsPage').then((m) => ({ default: m.OperationsPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('../features/auth/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+const BillingCheckoutPage = lazy(() =>
+  import('../features/billing/pages/BillingCheckoutPage').then((m) => ({
+    default: m.BillingCheckoutPage,
+  }))
+);
+const BillingSettingsPage = lazy(() =>
+  import('../features/billing/pages/BillingSettingsPage').then((m) => ({
+    default: m.BillingSettingsPage,
+  }))
+);
+const BillingStatusPage = lazy(() =>
+  import('../features/billing/pages/BillingStatusPage').then((m) => ({
+    default: m.BillingStatusPage,
+  }))
+);
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[45vh] flex items-center justify-center p-6">
+    <div className="glass-surface px-5 py-3 rounded-2xl flex items-center gap-3 text-xs font-medium text-[#667085] dark:text-[#94A3B8]">
+      <span className="w-2 h-2 rounded-full bg-[#0084FF] animate-pulse" />
+      <span>Loading view...</span>
+    </div>
+  </div>
+);
+
+const withSuspense = (node: React.ReactNode) => (
+  <Suspense fallback={<RouteFallback />}>{node}</Suspense>
+);
 
 export const router = createBrowserRouter([
   // Public Marketing Website
@@ -36,15 +106,15 @@ export const router = createBrowserRouter([
       },
       {
         path: 'features',
-        element: <FeaturesPage />,
+        element: withSuspense(<FeaturesPage />),
       },
       {
         path: 'how-it-works',
-        element: <HowItWorksPage />,
+        element: withSuspense(<HowItWorksPage />),
       },
       {
         path: 'pricing',
-        element: <PricingPage />,
+        element: withSuspense(<PricingPage />),
       },
     ],
   },
@@ -52,19 +122,19 @@ export const router = createBrowserRouter([
   // Public Authentication Pages
   {
     path: '/login',
-    element: <LoginPage />,
+    element: withSuspense(<LoginPage />),
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: withSuspense(<RegisterPage />),
   },
   {
     path: '/verify-email',
-    element: <VerifyEmailPage />,
+    element: withSuspense(<VerifyEmailPage />),
   },
   {
     path: '/invitations/accept',
-    element: <AcceptInvitationPage />,
+    element: withSuspense(<AcceptInvitationPage />),
   },
 
   // Top-level Application Route Redirects & Aliases
@@ -91,52 +161,52 @@ export const router = createBrowserRouter([
   {
     path: '/billing/plans',
     element: <PublicLayout />,
-    children: [{ index: true, element: <PricingPage /> }],
+    children: [{ index: true, element: withSuspense(<PricingPage />) }],
   },
   {
     path: '/billing/checkout',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
-    children: [{ index: true, element: <BillingCheckoutPage /> }],
+    children: [{ index: true, element: withSuspense(<BillingCheckoutPage />) }],
   },
   {
     path: '/billing/success',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
-    children: [{ index: true, element: <BillingStatusPage mode="success" /> }],
+    children: [{ index: true, element: withSuspense(<BillingStatusPage mode="success" />) }],
   },
   {
     path: '/billing/pending',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
-    children: [{ index: true, element: <BillingStatusPage mode="pending" /> }],
+    children: [{ index: true, element: withSuspense(<BillingStatusPage mode="pending" />) }],
   },
   {
     path: '/billing/failed',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
-    children: [{ index: true, element: <BillingStatusPage mode="failed" /> }],
+    children: [{ index: true, element: withSuspense(<BillingStatusPage mode="failed" />) }],
   },
   {
     path: '/settings/billing',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
-    children: [{ index: true, element: <BillingSettingsPage /> }],
+    children: [{ index: true, element: withSuspense(<BillingSettingsPage />) }],
   },
   {
     path: '/settings',
@@ -160,39 +230,39 @@ export const router = createBrowserRouter([
     path: '/app',
     element: (
       <ProtectedRoute>
-        <DashboardLayout />
+        {withSuspense(<DashboardLayout />)}
       </ProtectedRoute>
     ),
     children: [
       {
         index: true,
-        element: <RoleDashboardRouter />,
+        element: withSuspense(<RoleDashboardRouter />),
       },
       {
         path: 'meetings',
-        element: <MeetingsPage />,
+        element: withSuspense(<MeetingsPage />),
       },
       {
         path: 'meetings/:id',
-        element: <MeetingDetailPage />,
+        element: withSuspense(<MeetingDetailPage />),
       },
       {
         path: 'action-items',
-        element: <ActionItemsPage />,
+        element: withSuspense(<ActionItemsPage />),
       },
       {
         path: 'insights',
-        element: <InsightsPage />,
+        element: withSuspense(<InsightsPage />),
       },
       {
         path: 'settings',
-        element: <SettingsPage />,
+        element: withSuspense(<SettingsPage />),
       },
       {
         path: 'organization',
         element: (
           <ProtectedRoute>
-            <OrganizationPage />
+            {withSuspense(<OrganizationPage />)}
           </ProtectedRoute>
         ),
       },
@@ -200,7 +270,7 @@ export const router = createBrowserRouter([
         path: 'management',
         element: (
           <ProtectedRoute>
-            <OperationsPage />
+            {withSuspense(<OperationsPage />)}
           </ProtectedRoute>
         ),
       },
@@ -208,13 +278,13 @@ export const router = createBrowserRouter([
         path: 'operations',
         element: (
           <ProtectedRoute>
-            <OperationsPage />
+            {withSuspense(<OperationsPage />)}
           </ProtectedRoute>
         ),
       },
       {
         path: '*',
-        element: <NotFoundPage />,
+        element: withSuspense(<NotFoundPage />),
       },
     ],
   },
@@ -222,6 +292,6 @@ export const router = createBrowserRouter([
   // Catch-all
   {
     path: '*',
-    element: <NotFoundPage />,
+    element: withSuspense(<NotFoundPage />),
   },
 ]);

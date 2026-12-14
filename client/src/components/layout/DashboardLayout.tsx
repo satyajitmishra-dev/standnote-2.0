@@ -99,7 +99,7 @@ export const DashboardLayout: React.FC = () => {
       <div className="flex-1 flex w-full relative z-10">
         <Sidebar />
 
-        <main className="flex-1 min-w-0 pb-16 md:pb-8 overflow-y-auto">
+        <main className="flex-1 min-w-0 pb-20 md:pb-8 overflow-y-auto">
           <Outlet />
         </main>
       </div>
@@ -111,12 +111,15 @@ export const DashboardLayout: React.FC = () => {
       />
 
       {/* Mobile Bottom Navigation Bar in Liquid Glass */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 h-16 glass-elevated border-t border-black/5 dark:border-white/10 flex items-center justify-around z-30 px-1 shadow-2xl overflow-x-auto">
+      <nav
+        aria-label="Mobile Workspace Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 h-16 glass-elevated border-t border-black/5 dark:border-white/10 flex items-center justify-between sm:justify-around gap-1 z-30 px-2 shadow-2xl overflow-x-auto"
+      >
         <NavLink
           to="/app"
           end
           className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 ${
+            `min-h-[44px] min-w-[48px] flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors shrink-0 px-2 rounded-lg ${
               isActive ? 'text-[#0084FF] dark:text-[#60B1FF] font-semibold' : 'text-[#667085] dark:text-[#94A3B8]'
             }`
           }

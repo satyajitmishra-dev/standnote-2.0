@@ -2,9 +2,12 @@ package standnote_backend.processing.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import standnote_backend.email.enums.EmailType;
+import standnote_backend.email.service.EmailOutboxService;
 import standnote_backend.entity.organization.OrganizationMember;
 import standnote_backend.entity.organization.OrganizationRole;
 import standnote_backend.entity.user.User;
@@ -19,6 +22,7 @@ import standnote_backend.processing.entity.ProcessingJob;
 import standnote_backend.processing.enums.MeetingProcessingStatus;
 import standnote_backend.processing.enums.ProcessingJobStatus;
 import standnote_backend.processing.enums.ProcessingJobType;
+import standnote_backend.processing.event.ProcessingDispatchRequestedEvent;
 import standnote_backend.processing.repository.ProcessingJobRepository;
 import standnote_backend.recording.entity.RecordingSession;
 import standnote_backend.recording.enums.RecordingStatus;
@@ -26,9 +30,13 @@ import standnote_backend.recording.repository.RecordingSessionRepository;
 import standnote_backend.repository.UserRepository;
 import standnote_backend.service.TenantSecurityService;
 
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -44,6 +52,9 @@ public class MeetingProcessingService {
     private final UserRepository userRepository;
     private final TenantSecurityService tenantSecurityService;
     private final NotificationService notificationService;
+    private final EmailOutboxService emailOutboxService;
+    private final ApplicationEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     /**
      * Enqueues a durable TRANSCRIBE_AUDIO job after an audio upload is verified.
@@ -64,7 +75,7 @@ public class MeetingProcessingService {
                 : "v1";
         String idempotencyKey = "transcription:" + session.getId() + ":" + audioVersion;
 
-        return jobService.createJobIfNotExists(
+        ProcessingJob created = jobService.createJobIfNotExists(
                 session.getOrganization(),
                 session.getMeeting(),
                 session,
@@ -72,10 +83,13 @@ public class MeetingProcessingService {
                 ProcessingJobType.TRANSCRIBE_AUDIO,
                 idempotencyKey
         );
+        eventPublisher.publishEvent(new ProcessingDispatchRequestedEvent("transcription_enqueued"));
+        return created;
     }
 
     /**
      * Advances the backend-owned pipeline after a job completes.
+     * Runs summary generation and outcome extraction concurrently after transcription.
      */
     @Transactional
     public void onJobCompleted(ProcessingJob completedJob) {
@@ -107,6 +121,7 @@ public class MeetingProcessingService {
                                 && j.getStatus() == ProcessingJobStatus.COMPLETED)
                         .count();
 
+                // Fan out summary generation and outcome extraction in parallel
                 jobService.createJobIfNotExists(
                         completedJob.getOrganization(),
                         completedJob.getMeeting(),
@@ -115,27 +130,40 @@ public class MeetingProcessingService {
                         ProcessingJobType.GENERATE_MEETING_SUMMARY,
                         "summary:" + meetingId + ":txcount-" + completedCount
                 );
-            }
-            case GENERATE_MEETING_SUMMARY -> {
-                long summaryCount = jobs.stream()
-                        .filter(j -> j.getJobType() == ProcessingJobType.GENERATE_MEETING_SUMMARY
-                                && j.getStatus() == ProcessingJobStatus.COMPLETED)
-                        .count();
-
                 jobService.createJobIfNotExists(
                         completedJob.getOrganization(),
                         completedJob.getMeeting(),
                         null,
                         completedJob.getTriggeredBy(),
                         ProcessingJobType.EXTRACT_OUTCOMES,
-                        "outcomes:" + meetingId + ":sum-" + summaryCount
+                        "outcomes:" + meetingId + ":txcount-" + completedCount
                 );
+                eventPublisher.publishEvent(new ProcessingDispatchRequestedEvent("ai_stages_fanned_out"));
             }
-            case EXTRACT_OUTCOMES -> {
+            case GENERATE_MEETING_SUMMARY, EXTRACT_OUTCOMES -> {
+                boolean aiStagesInFlight = jobs.stream().anyMatch(j ->
+                        (j.getJobType() == ProcessingJobType.GENERATE_MEETING_SUMMARY
+                                || j.getJobType() == ProcessingJobType.EXTRACT_OUTCOMES)
+                                && !j.getId().equals(completedJob.getId())
+                                && (j.getStatus() == ProcessingJobStatus.PENDING
+                                || j.getStatus() == ProcessingJobStatus.PROCESSING
+                                || j.getStatus() == ProcessingJobStatus.RETRY_SCHEDULED));
+                if (aiStagesInFlight) {
+                    return;
+                }
+
+                long summaryCount = jobs.stream()
+                        .filter(j -> j.getJobType() == ProcessingJobType.GENERATE_MEETING_SUMMARY
+                                && j.getStatus() == ProcessingJobStatus.COMPLETED)
+                        .count();
                 long outcomesCount = jobs.stream()
                         .filter(j -> j.getJobType() == ProcessingJobType.EXTRACT_OUTCOMES
                                 && j.getStatus() == ProcessingJobStatus.COMPLETED)
                         .count();
+
+                if (summaryCount < 1 || outcomesCount < 1) {
+                    return;
+                }
 
                 jobService.createJobIfNotExists(
                         completedJob.getOrganization(),
@@ -143,8 +171,9 @@ public class MeetingProcessingService {
                         null,
                         completedJob.getTriggeredBy(),
                         ProcessingJobType.FINALIZE_MEETING_PROCESSING,
-                        "finalize:" + meetingId + ":out-" + outcomesCount
+                        "finalize:" + meetingId + ":sum-" + summaryCount + ":out-" + outcomesCount
                 );
+                eventPublisher.publishEvent(new ProcessingDispatchRequestedEvent("finalize_enqueued"));
             }
             case FINALIZE_MEETING_PROCESSING -> {
                 User recipient = completedJob.getTriggeredBy() != null
@@ -160,6 +189,7 @@ public class MeetingProcessingService {
                         "AI notes, decisions, and action items are ready for \"" + meetingTitle + "\".",
                         "notification:" + recipient.getId() + ":" + meetingId + ":COMPLETED:" + completedJob.getIdempotencyKey()
                 );
+                enqueueMeetingNotesReadyEmail(recipient, completedJob, meetingTitle);
             }
         }
     }
@@ -299,6 +329,7 @@ public class MeetingProcessingService {
         for (ProcessingJob job : failedJobs) {
             jobService.retryTerminalJob(job.getId());
         }
+        eventPublisher.publishEvent(new ProcessingDispatchRequestedEvent("manual_retry"));
 
         return getProcessingStatus(meetingId, currentUserId);
     }
@@ -314,5 +345,33 @@ public class MeetingProcessingService {
 
         jobService.cancelPendingJobsForMeeting(meetingId);
         return getProcessingStatus(meetingId, currentUserId);
+    }
+
+    private void enqueueMeetingNotesReadyEmail(User recipient, ProcessingJob completedJob, String meetingTitle) {
+        if (recipient == null || recipient.getEmail() == null || recipient.getEmail().isBlank()) {
+            return;
+        }
+        try {
+            UUID meetingId = completedJob.getMeeting().getId();
+            String orgName = completedJob.getOrganization() != null
+                    ? completedJob.getOrganization().getName()
+                    : "StandNote Workspace";
+            String payload = objectMapper.writeValueAsString(Map.of(
+                    "fullName", recipient.getFullName() != null ? recipient.getFullName() : "there",
+                    "organizationName", orgName,
+                    "meetingId", meetingId.toString(),
+                    "meetingTitle", meetingTitle != null ? meetingTitle : "Your meeting"
+            ));
+            emailOutboxService.enqueueEmail(
+                    EmailType.MEETING_NOTES_READY,
+                    recipient.getEmail(),
+                    EmailType.MEETING_NOTES_READY.name(),
+                    meetingId,
+                    payload,
+                    "email_notes_ready:" + recipient.getId() + ":" + meetingId + ":" + completedJob.getIdempotencyKey()
+            );
+        } catch (Exception ex) {
+            log.warn("Failed to enqueue meeting notes ready email for jobId={}: {}", completedJob.getId(), ex.getMessage());
+        }
     }
 }

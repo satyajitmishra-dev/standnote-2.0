@@ -150,11 +150,11 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ showHeader = tru
 
       {/* Monthly / Annual Billing Toggle */}
       <div className="flex items-center justify-center">
-        <div className="p-1.5 rounded-full glass-recessed flex items-center gap-1 border border-black/5 dark:border-white/10 shadow-xs">
+        <div className="p-1 rounded-full glass-recessed flex flex-wrap items-center justify-center gap-1 border border-black/5 dark:border-white/10 shadow-xs max-w-full">
           <button
             type="button"
             onClick={() => setBillingCycle('MONTHLY')}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               billingCycle === 'MONTHLY'
                 ? 'bg-[#0084FF] text-white shadow-sm'
                 : 'text-[#667085] dark:text-[#94A3B8] hover:text-[#171B2B] dark:hover:text-[#F8FAFC]'
@@ -165,7 +165,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ showHeader = tru
           <button
             type="button"
             onClick={() => setBillingCycle('YEARLY')}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               billingCycle === 'YEARLY'
                 ? 'bg-[#0084FF] text-white shadow-sm'
                 : 'text-[#667085] dark:text-[#94A3B8] hover:text-[#171B2B] dark:hover:text-[#F8FAFC]'
@@ -193,7 +193,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ showHeader = tru
           return (
             <div
               key={plan.code}
-              className={`p-7 rounded-2xl flex flex-col justify-between space-y-6 relative transition-all ${
+              className={`p-5 sm:p-7 rounded-2xl flex flex-col justify-between space-y-6 relative transition-all ${
                 isFlow
                   ? 'glass-elevated border-2 border-[#0084FF] shadow-xl lg:scale-[1.02]'
                   : 'glass-card-interactive'
@@ -261,7 +261,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ showHeader = tru
               <button
                 type="button"
                 onClick={() => handleSelectPlan(plan)}
-                className={`w-full py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`w-full min-h-[44px] py-3 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                   isFlow || plan.code === 'SUMMIT'
                     ? 'glass-btn-primary'
                     : 'glass-surface text-[#171B2B] dark:text-[#F8FAFC] hover:border-[#0084FF]/40'

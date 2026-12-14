@@ -242,19 +242,23 @@ export const MeetingDetailPage: React.FC = () => {
               </div>
 
               {/* Player Buttons Bar */}
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
                 <div className="flex items-center gap-2.5">
                   <button
+                    type="button"
                     onClick={() => dispatch(togglePlaying())}
-                    className="glass-btn-primary w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md"
+                    className="glass-btn-primary w-11 h-11 rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-md"
+                    aria-label={isPlaying ? 'Pause playback' : 'Play audio'}
                     title={isPlaying ? 'Pause playback' : 'Play audio'}
                   >
                     {isPlaying ? <Pause className="w-4 h-4 fill-current text-white" /> : <Play className="w-4 h-4 fill-current text-white ml-0.5" />}
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => dispatch(setCurrentTime(Math.max(0, currentTime - 15)))}
-                    className="glass-surface p-2.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+                    className="glass-surface min-h-[44px] min-w-[44px] p-2.5 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl transition-colors cursor-pointer"
+                    aria-label="Rewind 15 seconds"
                     title="Rewind 15 seconds"
                   >
                     <RotateCcw className="w-4 h-4" />
@@ -262,12 +266,13 @@ export const MeetingDetailPage: React.FC = () => {
                 </div>
 
                 {/* Speed Multipliers */}
-                <div className="glass-recessed flex items-center gap-1 p-1 rounded-xl">
+                <div className="glass-recessed flex items-center gap-1 p-1 rounded-xl overflow-x-auto max-w-full">
                   {[0.75, 1.0, 1.25, 1.5, 2.0].map((rate) => (
                     <button
                       key={rate}
+                      type="button"
                       onClick={() => dispatch(setPlaybackRate(rate))}
-                      className={`px-2.5 py-1 text-[11px] font-mono tabular-nums rounded-lg transition-all cursor-pointer ${
+                      className={`min-h-[36px] px-2.5 py-1 text-[11px] font-mono tabular-nums rounded-lg transition-all cursor-pointer shrink-0 ${
                         playbackRate === rate
                           ? 'glass-surface text-[#0084FF] dark:text-[#60B1FF] font-bold shadow-xs'
                           : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -366,7 +371,7 @@ export const MeetingDetailPage: React.FC = () => {
             </div>
 
             {/* Summary Tabs */}
-            <div className="glass-recessed flex items-center gap-1 p-1 rounded-xl">
+            <div className="glass-recessed flex items-center gap-1 p-1 rounded-xl overflow-x-auto max-w-full">
               {(
                 [
                   { id: 'summary', label: 'Brief' },
@@ -377,8 +382,9 @@ export const MeetingDetailPage: React.FC = () => {
               ).map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => dispatch(setActiveSummaryTab(tab.id))}
-                  className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap text-center cursor-pointer ${
+                  className={`flex-1 min-h-[40px] px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap text-center cursor-pointer ${
                     activeTab === tab.id
                       ? 'glass-surface text-[#0084FF] dark:text-[#60B1FF] shadow-xs'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

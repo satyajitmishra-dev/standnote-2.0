@@ -165,9 +165,9 @@ export const BillingCheckoutPage: React.FC = () => {
       </button>
 
       {plan && (
-        <div className="glass-elevated p-6 sm:p-8 rounded-2xl space-y-6">
-          <div className="flex items-start justify-between gap-4">
-            <div>
+        <div className="glass-elevated p-5 sm:p-8 rounded-2xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="min-w-0">
               {isPromo && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0084FF]/12 text-[#0084FF] text-[10px] font-bold uppercase tracking-wider mb-2">
                   <Sparkles className="w-3 h-3" />
@@ -179,8 +179,8 @@ export const BillingCheckoutPage: React.FC = () => {
               </h1>
               <p className="text-xs text-[#667085] dark:text-[#94A3B8] mt-1">{plan.tagline}</p>
             </div>
-            <div className="text-right">
-              <div className="flex items-baseline justify-end gap-2">
+            <div className="sm:text-right shrink-0">
+              <div className="flex items-baseline sm:justify-end gap-2">
                 <span className="font-heading text-3xl font-bold text-[#171B2B] dark:text-[#F8FAFC]">
                   {formatPaiseInr(payablePaise)}
                 </span>
@@ -237,7 +237,7 @@ export const BillingCheckoutPage: React.FC = () => {
             type="button"
             onClick={handleStartCheckout}
             disabled={submitting}
-            className="glass-btn-primary w-full py-3.5 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="glass-btn-primary w-full min-h-[48px] py-3.5 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             {submitting ? (
               <>
