@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: standnote-backend
+    runtime: docker
+    dockerfilePath: ./standnote-backend/Dockerfile
+    dockerContext: ./standnote-backend
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: 8080
+      - key: KEEP_ALIVE_ENABLED
+        value: "true"
+      - key: KEEP_ALIVE_INTERVAL_MS
+        value: "780000"
+      - key: RATE_LIMIT_TRUST_FORWARDED_HEADERS
+        value: "true"

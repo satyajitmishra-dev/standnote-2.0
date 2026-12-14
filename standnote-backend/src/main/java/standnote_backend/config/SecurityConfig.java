@@ -70,6 +70,7 @@ public class SecurityConfig {
                                 "/api/v1/invitations/preview"
                         ).permitAll()
                         .requestMatchers(
+                                "/api/v1/health",
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/actuator/info",
