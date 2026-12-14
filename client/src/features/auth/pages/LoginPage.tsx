@@ -19,8 +19,8 @@ export const LoginPage: React.FC = () => {
   const location = useLocation();
   const { error } = useAppSelector((state) => state.auth);
 
-  const [email, setEmail] = useState('satyajit@standnote.internal');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 

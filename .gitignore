@@ -10,6 +10,7 @@ dist/
 build/
 target/
 *.zip
+!standnote-extension/standnote-extension-v0.1.0.zip
 *.log
 
 # IDE & OS

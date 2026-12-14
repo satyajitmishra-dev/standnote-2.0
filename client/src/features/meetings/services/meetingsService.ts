@@ -64,10 +64,10 @@ function mapBackendMeetingToUI(dto: MeetingResponse): Meeting {
     type: mapBackendTypeToUI(dto.meetingType),
     status: mapBackendStatusToUI(dto.status),
     participants: [
-      { id: dto.createdById, name: 'Host', email: 'user@standnote.internal', role: 'Host' },
+      { id: dto.createdById, name: 'Host', email: '', role: 'Host' },
     ],
     tags: [dto.meetingType, dto.status],
-    storageSizeMb: 12.5,
+    storageSizeMb: 0,
     actionItems: [],
     transcript: [],
   };

@@ -109,7 +109,8 @@ export const UploadModal: React.FC = () => {
   };
 
   const handleNavigateToMeeting = () => {
-    const targetId = uploadedMeetingId || 'meet-101';
+    if (!uploadedMeetingId) return;
+    const targetId = uploadedMeetingId;
     setSelectedFile(null);
     setMeetingTitle('');
     dispatch(closeUploadModal());
