@@ -151,4 +151,33 @@ export const ENDPOINTS = {
     ACCEPT: '/invitations/accept',
     DECLINE: '/invitations/decline',
   },
+
+  SUBSCRIPTIONS: {
+    PLANS: '/subscriptions/plans',
+    CURRENT: '/subscriptions/current',
+    USAGE: '/subscriptions/usage',
+    CHECKOUT: '/subscriptions/checkout',
+    VERIFY_PAYMENT: '/subscriptions/verify-payment',
+    PAYMENT_STATUS: (paymentId: string) => `/subscriptions/payment-status/${paymentId}`,
+    CHANGE_PLAN: '/subscriptions/change-plan',
+    CANCEL: '/subscriptions/cancel',
+  },
+
+  BILLING: {
+    PAYMENTS: '/billing/payments',
+    INVOICES: '/billing/invoices',
+  },
+
+  STORAGE: {
+    USAGE: '/storage/usage',
+    INITIATE_MULTIPART: (recordingId: string) => `/recordings/${recordingId}/uploads/initiate`,
+    REFRESH_PARTS: (recordingId: string, uploadId: string) =>
+      `/recordings/${recordingId}/uploads/${uploadId}/parts`,
+    COMPLETE_MULTIPART: (recordingId: string, uploadId: string) =>
+      `/recordings/${recordingId}/uploads/${uploadId}/complete`,
+    ABORT_MULTIPART: (recordingId: string, uploadId: string) =>
+      `/recordings/${recordingId}/uploads/${uploadId}/abort`,
+    UPLOAD_STATUS: (recordingId: string, uploadId: string) =>
+      `/recordings/${recordingId}/uploads/${uploadId}`,
+  },
 } as const;

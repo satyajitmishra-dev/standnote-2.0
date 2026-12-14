@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import standnote_backend.email.entity.EmailOutbox;
+import standnote_backend.billing.service.QuotaEnforcementService;
 import standnote_backend.email.enums.EmailType;
 import standnote_backend.email.repository.EmailOutboxRepository;
 import standnote_backend.email.service.EmailOutboxService;
@@ -53,6 +54,7 @@ public class OrganizationInvitationService {
     private final OrganizationMemberRepository memberRepository;
     private final UserRepository userRepository;
     private final TenantSecurityService tenantSecurityService;
+    private final QuotaEnforcementService quotaEnforcementService;
     private final EmailOutboxService outboxService;
     private final EmailOutboxRepository outboxRepository;
     private final InvitationProperties invitationProperties;
@@ -68,6 +70,7 @@ public class OrganizationInvitationService {
     ) {
         OrganizationMember actor = tenantSecurityService.requireAdminOrOwner(organizationId, inviterUserId);
         validateRoleAuthority(actor.getRole(), request.getRole());
+        quotaEnforcementService.enforceMemberCapacityAllowed(organizationId, true);
 
         Organization org = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Organization not found"));
@@ -238,7 +241,6 @@ public class OrganizationInvitationService {
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
                     "Please verify your email address before accepting an invitation.");
         }
-
         OrganizationInvitation inv = invitationRepository.findByTokenHashWithDetailsForUpdate(sha256Hex(rawToken.trim()))
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "INVITATION_NOT_FOUND",
                         "This invitation link is invalid."));
@@ -246,6 +248,7 @@ public class OrganizationInvitationService {
         validateRecipientAndState(inv, user);
 
         Organization org = inv.getOrganization();
+        quotaEnforcementService.enforceMemberCapacityAllowed(org.getId(), false);
         if (memberRepository.existsByOrganizationIdAndUserId(org.getId(), user.getId())) {
             throw new ApiException(HttpStatus.CONFLICT, "USER_ALREADY_MEMBER",
                     "You are already a member of this organization.");

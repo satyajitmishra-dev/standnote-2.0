@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import standnote_backend.billing.service.QuotaEnforcementService;
 import standnote_backend.entity.organization.OrganizationMember;
 import standnote_backend.entity.organization.OrganizationRole;
 import standnote_backend.entity.user.User;
@@ -37,6 +38,7 @@ public class RecordingSessionService {
     private final MeetingRepository meetingRepository;
     private final UserRepository userRepository;
     private final TenantSecurityService tenantSecurityService;
+    private final QuotaEnforcementService quotaEnforcementService;
 
     /**
      * Initializes a new recording session under the specified meeting.
@@ -107,6 +109,7 @@ public class RecordingSessionService {
         if (session.getStatus() != RecordingStatus.CREATED) {
             throw new InvalidRecordingLifecycleException("Cannot start recording from status " + session.getStatus());
         }
+        quotaEnforcementService.enforceRecordingStartAllowed(orgId);
 
         Instant now = Instant.now();
         session.setStatus(RecordingStatus.RECORDING);

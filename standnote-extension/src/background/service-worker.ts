@@ -18,7 +18,7 @@ import {
 
 const RECORDING_STATE_STORAGE_KEY = 'standnote_ext_recording_state';
 const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
-const MAX_UPLOAD_BYTES = 262_144_000; // 250 MB backend limit
+const MULTIPART_THRESHOLD_BYTES = 200 * 1024 * 1024; // >200 MB uses direct-to-R2 multipart
 
 let inFlightStop: Promise<RecordingStateResponse> | null = null;
 let inFlightUpload: Promise<RecordingStateResponse> | null = null;
@@ -224,17 +224,6 @@ async function uploadRecording(recordingId: string): Promise<RecordingStateRespo
         return { ok: false, state: failedState, error: failedState.errorMessage ?? undefined };
       }
 
-      if (assembled.blob.size > MAX_UPLOAD_BYTES) {
-        const failedState = await setRecordingState({
-          ...uploadingState,
-          status: 'FAILED',
-          hasLocalAudio: true,
-          errorMessage:
-            'Recording exceeds the 250 MB upload limit and remains saved locally.',
-        });
-        return { ok: false, state: failedState, error: failedState.errorMessage ?? undefined };
-      }
-
       // Ensure backend session is STOPPED before uploading if a previous stop call failed.
       if (
         uploadingState.backendStatus === 'RECORDING' ||
@@ -245,11 +234,10 @@ async function uploadRecording(recordingId: string): Promise<RecordingStateRespo
       }
 
       const fileName = `standnote-${recordingId}.webm`;
-      const uploadResult = await recordingApi.uploadAudio(
-        recordingId,
-        assembled.blob,
-        fileName
-      );
+      const uploadResult =
+        assembled.blob.size > MULTIPART_THRESHOLD_BYTES
+          ? await recordingApi.uploadAudioMultipart(recordingId, assembled.blob, fileName)
+          : await recordingApi.uploadAudio(recordingId, assembled.blob, fileName);
 
       await recordingDb.updateStatus(recordingId, 'UPLOADED').catch(() => undefined);
       await recordingDb.deleteRecording(recordingId).catch(() => undefined);
@@ -267,12 +255,20 @@ async function uploadRecording(recordingId: string): Promise<RecordingStateRespo
     } catch (err) {
       const isNetworkError = err instanceof ApiClientError && err.status === 0;
       const isAuthError = err instanceof ApiClientError && err.status === 401;
+      const isQuotaError =
+        err instanceof ApiClientError &&
+        (err.errorCode === 'STORAGE_LIMIT_EXCEEDED' ||
+          err.errorCode === 'FILE_SIZE_LIMIT_EXCEEDED' ||
+          err.status === 409 ||
+          err.status === 413);
 
       const message = isAuthError
         ? 'Your session has expired. Please sign in again to retry uploading.'
-        : isNetworkError
-          ? 'Your recording is saved locally. Retry upload when a connection is available.'
-          : "We couldn't upload your recording. Your audio is still saved locally.";
+        : isQuotaError
+          ? err.message || 'Your current plan has reached its storage limit. Open StandNote to manage storage or upgrade.'
+          : isNetworkError
+            ? 'Your recording is saved locally. Retry upload when a connection is available.'
+            : "We couldn't upload your recording. Your audio is still saved locally.";
 
       const failedState = await setRecordingState({
         ...uploadingState,

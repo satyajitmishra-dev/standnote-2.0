@@ -8,6 +8,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import standnote_backend.billing.service.QuotaEnforcementService;
 import standnote_backend.entity.organization.Organization;
 import standnote_backend.entity.organization.OrganizationMember;
 import standnote_backend.entity.organization.OrganizationRole;
@@ -39,6 +40,7 @@ public class MeetingService {
     private final OrganizationRepository organizationRepository;
     private final UserRepository userRepository;
     private final TenantSecurityService tenantSecurityService;
+    private final QuotaEnforcementService quotaEnforcementService;
 
     /**
      * Creates a new meeting under the specified organization.
@@ -49,6 +51,7 @@ public class MeetingService {
         // Enforce membership and non-viewer role
         tenantSecurityService.requireRole(organizationId, currentUserId,
                 OrganizationRole.OWNER, OrganizationRole.ADMIN, OrganizationRole.MEMBER);
+        quotaEnforcementService.enforceMeetingCreationAllowed(organizationId);
 
         Organization organization = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Organization not found"));

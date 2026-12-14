@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { toggleSidebar } from '../../features/settings/settingsSlice';
 import { logout, switchOrganizationBackend } from '../../features/auth/slices/authSlice';
 import { openUploadModal } from '../../features/uploads/uploadSlice';
 import { getAccessibleNavigation } from '../../features/auth/permissions';
+import { billingApi, formatStorageBytes, StorageUsageResponse } from '../../lib/api/billing-api';
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,11 @@ export const Sidebar: React.FC = () => {
 
   const activeOrg = organizations.find((o) => o.id === activeOrgId) || organizations[0];
   const navItems = getAccessibleNavigation(user);
+  const [usage, setUsage] = useState<StorageUsageResponse | null>(null);
+
+  useEffect(() => {
+    billingApi.getCurrentUsage().then(setUsage).catch(() => undefined);
+  }, [activeOrgId]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -129,23 +135,35 @@ export const Sidebar: React.FC = () => {
       {/* Footer Controls & Quota */}
       <div className="p-3 border-t border-black/5 dark:border-white/10 flex flex-col gap-2.5">
         {!sidebarCollapsed && (
-          <div className="glass-surface p-2.5 rounded-xl text-[11px] text-[#667085] dark:text-[#94A3B8]">
+          <button
+            type="button"
+            onClick={() => navigate('/settings/billing')}
+            className="w-full text-left glass-surface p-2.5 rounded-xl text-[11px] text-[#667085] dark:text-[#94A3B8] hover:border-[#0084FF]/35 transition-all cursor-pointer"
+          >
             <div className="flex items-center justify-between mb-1.5">
               <span className="flex items-center gap-1.5 font-medium text-[#171B2B] dark:text-[#F8FAFC]">
                 <HardDrive className="w-3.5 h-3.5 text-[#0084FF] dark:text-[#60B1FF]" />
-                <span>Cloud Vault</span>
+                <span>{usage ? `${usage.planName} Storage` : 'Cloud Storage'}</span>
               </span>
               <span className="font-mono tabular-nums text-[10px]">
-                {activeOrg?.vaultUsedGb || 42.8} / {activeOrg?.vaultLimitGb || 250} GB
+                {usage
+                  ? `${formatStorageBytes(usage.storage.usedBytes)} / ${formatStorageBytes(usage.storage.limitBytes)}`
+                  : 'Loading...'}
               </span>
             </div>
             <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#0084FF] to-[#60B1FF] rounded-full transition-all"
-                style={{ width: `${Math.min(100, ((activeOrg?.vaultUsedGb || 42.8) / (activeOrg?.vaultLimitGb || 250)) * 100)}%` }}
+                className={`h-full rounded-full transition-all ${
+                  (usage?.storage.usagePercentage ?? 0) >= 90
+                    ? 'bg-rose-500'
+                    : (usage?.storage.usagePercentage ?? 0) >= 80
+                    ? 'bg-amber-500'
+                    : 'bg-gradient-to-r from-[#0084FF] to-[#60B1FF]'
+                }`}
+                style={{ width: `${Math.min(100, usage?.storage.usagePercentage ?? 0)}%` }}
               />
             </div>
-          </div>
+          </button>
         )}
 
         <div className="flex items-center justify-between">

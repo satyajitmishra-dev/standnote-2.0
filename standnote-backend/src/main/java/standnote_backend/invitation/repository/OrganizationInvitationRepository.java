@@ -26,6 +26,8 @@ public interface OrganizationInvitationRepository extends JpaRepository<Organiza
 
     Optional<OrganizationInvitation> findByIdAndOrganizationId(UUID id, UUID organizationId);
 
+    long countByOrganizationIdAndStatus(UUID organizationId, InvitationStatus status);
+
     boolean existsByOrganizationIdAndInvitedEmailAndStatus(
             UUID organizationId,
             String invitedEmail,

@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 
 @Slf4j
 public class LocalStorageProvider implements ObjectStorageProvider {
@@ -82,6 +84,53 @@ public class LocalStorageProvider implements ObjectStorageProvider {
     public boolean objectExists(String bucket, String objectKey) {
         Path targetFile = resolvePath(bucket, objectKey);
         return Files.exists(targetFile);
+    }
+
+    @Override
+    public long getObjectSize(String bucket, String objectKey) {
+        try {
+            Path targetFile = resolvePath(bucket, objectKey);
+            return Files.exists(targetFile) ? Files.size(targetFile) : 0L;
+        } catch (Exception ex) {
+            throw new StorageOperationException("Failed to read local file size", ex);
+        }
+    }
+
+    @Override
+    public String createMultipartUpload(String bucket, String objectKey, String contentType) {
+        throw new StorageOperationException("Direct-to-R2 multipart upload requires Cloudflare R2 configuration.");
+    }
+
+    @Override
+    public String generatePresignedUploadPartUrl(
+            String bucket,
+            String objectKey,
+            String uploadId,
+            int partNumber,
+            long contentLength,
+            Duration expiration
+    ) {
+        throw new StorageOperationException("Direct-to-R2 multipart upload requires Cloudflare R2 configuration.");
+    }
+
+    @Override
+    public List<UploadedPartInfo> listUploadedParts(String bucket, String objectKey, String uploadId) {
+        return Collections.emptyList();
+    }
+
+    @Override
+    public void completeMultipartUpload(
+            String bucket,
+            String objectKey,
+            String uploadId,
+            List<CompletedPartInfo> parts
+    ) {
+        throw new StorageOperationException("Direct-to-R2 multipart upload requires Cloudflare R2 configuration.");
+    }
+
+    @Override
+    public void abortMultipartUpload(String bucket, String objectKey, String uploadId) {
+        // No-op for local storage
     }
 
     @Override

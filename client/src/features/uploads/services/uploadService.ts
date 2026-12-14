@@ -13,7 +13,7 @@ export interface UploadOptions {
 export const uploadService = {
   validateFile(file: File): { isValid: boolean; error?: string } {
     const allowedExtensions = ['mp3', 'wav', 'm4a', 'mp4', 'ogg', 'webm'];
-    const maxSizeBytes = 150 * 1024 * 1024; // 150MB
+    const maxSizeBytes = 5_000_000_000; // 5 GB Summit ceiling; exact plan limit enforced by backend
 
     const ext = file.name.split('.').pop()?.toLowerCase();
     if (!ext || !allowedExtensions.includes(ext)) {
@@ -26,7 +26,7 @@ export const uploadService = {
     if (file.size > maxSizeBytes) {
       return {
         isValid: false,
-        error: `File size exceeds the 150MB limit (${(file.size / (1024 * 1024)).toFixed(1)}MB).`,
+        error: `File size exceeds the maximum 5 GB limit (${(file.size / (1024 * 1024 * 1024)).toFixed(2)} GB).`,
       };
     }
 
@@ -58,9 +58,12 @@ export const uploadService = {
       source: 'FILE_UPLOAD',
     });
 
-    // Step 3: Upload the audio binary to Cloudflare R2 via Spring Boot
-    // Backend automatically enqueues durable transcription & AI summarization jobs upon verified upload.
-    await recordingApi.uploadAudio(recording.id, file, onProgress, signal);
+    // Step 3: Upload audio (direct-to-R2 multipart for >200MB, single backend stream for smaller files)
+    if (file.size > 200 * 1024 * 1024) {
+      await recordingApi.uploadAudioMultipart(recording.id, file, onProgress, signal);
+    } else {
+      await recordingApi.uploadAudio(recording.id, file, onProgress, signal);
+    }
 
     // Step 4: Advance meeting lifecycle: SCHEDULED -> IN_PROGRESS -> COMPLETED
     try {

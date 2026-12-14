@@ -156,6 +156,46 @@ public class EmailTemplateService {
         return new RenderedEmail(subject, html, text);
     }
 
+    public RenderedEmail renderBillingEmail(String fullName, String subject, String bodyText) {
+        String safeName = escape(fullName != null && !fullName.isBlank() ? fullName : "there");
+        String safeSubject = escape(subject != null && !subject.isBlank() ? subject : "StandNote Billing Update");
+        String safeBody = escape(bodyText != null ? bodyText : "");
+        String billingUrl = escape(buildTrustedUrl("/settings/billing"));
+
+        String html = """
+            <!DOCTYPE html>
+            <html lang="en">
+            <body style="margin:0;padding:0;background-color:#F7FAFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#171B2B;">
+              <table width="100%%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
+                <tr>
+                  <td align="center">
+                    <table width="100%%" style="max-width:540px;background:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;padding:32px;">
+                      <tr>
+                        <td>
+                          <div style="font-size:20px;font-weight:700;color:#0084FF;margin-bottom:16px;">StandNote 2.0</div>
+                          <h1 style="font-size:20px;margin:0 0 12px 0;color:#171B2B;">%s</h1>
+                          <p style="font-size:14px;line-height:1.6;color:#475467;margin:0 0 24px 0;">
+                            Hi %s,<br/><br/>
+                            %s
+                          </p>
+                          <div style="text-align:center;margin:24px 0;">
+                            <a href="%s" style="display:inline-block;background:#0084FF;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 24px;border-radius:10px;">Manage Billing</a>
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </body>
+            </html>
+            """.formatted(safeSubject, safeName, safeBody, billingUrl);
+
+        String text = String.format("Hi %s,%n%n%s%n%nManage billing: %s%n",
+                sanitizeText(fullName), sanitizeText(bodyText), billingUrl);
+        return new RenderedEmail(sanitizeHeader(subject), html, text);
+    }
+
     private String buildTrustedUrl(String pathAndQuery) {
         String base = frontendUrl != null ? frontendUrl.trim().replaceAll("/+$", "") : "http://localhost:3000";
         return base + pathAndQuery;

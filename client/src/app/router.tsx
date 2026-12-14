@@ -20,6 +20,9 @@ import { SettingsPage } from '../features/settings/pages/SettingsPage';
 import { OrganizationPage } from '../features/organization/pages/OrganizationPage';
 import { OperationsPage } from '../features/management/pages/OperationsPage';
 import { NotFoundPage } from '../features/auth/pages/NotFoundPage';
+import { BillingCheckoutPage } from '../features/billing/pages/BillingCheckoutPage';
+import { BillingSettingsPage } from '../features/billing/pages/BillingSettingsPage';
+import { BillingStatusPage } from '../features/billing/pages/BillingStatusPage';
 
 export const router = createBrowserRouter([
   // Public Marketing Website
@@ -84,6 +87,56 @@ export const router = createBrowserRouter([
   {
     path: '/insights',
     element: <Navigate to="/app/insights" replace />,
+  },
+  {
+    path: '/billing/plans',
+    element: <PublicLayout />,
+    children: [{ index: true, element: <PricingPage /> }],
+  },
+  {
+    path: '/billing/checkout',
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
+    children: [{ index: true, element: <BillingCheckoutPage /> }],
+  },
+  {
+    path: '/billing/success',
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
+    children: [{ index: true, element: <BillingStatusPage mode="success" /> }],
+  },
+  {
+    path: '/billing/pending',
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
+    children: [{ index: true, element: <BillingStatusPage mode="pending" /> }],
+  },
+  {
+    path: '/billing/failed',
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
+    children: [{ index: true, element: <BillingStatusPage mode="failed" /> }],
+  },
+  {
+    path: '/settings/billing',
+    element: (
+      <ProtectedRoute>
+        <DashboardLayout />
+      </ProtectedRoute>
+    ),
+    children: [{ index: true, element: <BillingSettingsPage /> }],
   },
   {
     path: '/settings',

@@ -17,6 +17,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import standnote_backend.billing.exception.QuotaExceededException;
 import standnote_backend.dtos.exception.ExceptionResponse;
 import standnote_backend.dtos.exception.ValidationException;
 
@@ -223,6 +224,27 @@ public class GlobalException {
                 .path(request.getRequestURI())
                 .build();
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    public ResponseEntity<ExceptionResponse> handleQuotaExceeded(QuotaExceededException ex, HttpServletRequest request) {
+        log.warn("Subscription quota/entitlement restriction on path {}: code={}, message={}",
+                request.getRequestURI(), ex.getErrorCode(), ex.getMessage());
+        ExceptionResponse response = ExceptionResponse.builder()
+                .success(false)
+                .status(ex.getStatus().value())
+                .errorCode(ex.getErrorCode())
+                .message(ex.getMessage())
+                .fieldErrors(Collections.emptyMap())
+                .details(ex.getDetails())
+                .upgradeAvailable(ex.isUpgradeAvailable())
+                .recommendedPlan(ex.getRecommendedPlan())
+                .actionUrl(ex.getActionUrl())
+                .timestamp(LocalDateTime.now())
+                .error(ex.getStatus().getReasonPhrase())
+                .path(request.getRequestURI())
+                .build();
+        return ResponseEntity.status(ex.getStatus()).body(response);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

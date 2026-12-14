@@ -6,8 +6,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import standnote_backend.billing.entity.Subscription;
+import standnote_backend.billing.entity.SubscriptionPlan;
+import standnote_backend.billing.entity.UploadReservation;
+import standnote_backend.billing.enums.UploadMode;
+import standnote_backend.billing.enums.UploadReservationStatus;
+import standnote_backend.billing.service.StorageQuotaService;
+import standnote_backend.billing.service.SubscriptionPlanService;
+import standnote_backend.billing.service.SubscriptionService;
 import standnote_backend.entity.organization.OrganizationMember;
 import standnote_backend.entity.organization.OrganizationRole;
+import standnote_backend.entity.user.User;
 import standnote_backend.exception.ApiException;
 import standnote_backend.meeting.entity.Meeting;
 import standnote_backend.processing.service.MeetingProcessingService;
@@ -27,6 +36,7 @@ import java.io.InputStream;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.UUID;
 
@@ -41,6 +51,9 @@ public class AudioUploadService {
     private final AudioValidationService audioValidationService;
     private final TenantSecurityService tenantSecurityService;
     private final MeetingProcessingService meetingProcessingService;
+    private final SubscriptionService subscriptionService;
+    private final SubscriptionPlanService planService;
+    private final StorageQuotaService storageQuotaService;
 
     /**
      * Orchestrates secure audio upload:
@@ -85,6 +98,20 @@ public class AudioUploadService {
         String extension = determineExtension(file.getOriginalFilename(), contentType);
         String objectKey = audioStorageService.generateObjectKey(orgId, meetingId, recordingId, extension);
 
+        User billingUser = subscriptionService.resolveBillingUserForOrganization(orgId);
+        Subscription activeSub = subscriptionService.getOrRefreshCurrentSubscription(billingUser);
+        SubscriptionPlan activePlan = planService.getPlan(activeSub.getPlanCode());
+
+        UploadReservation reservation = storageQuotaService.reserveStorage(
+                billingUser,
+                session.getOrganization(),
+                session,
+                objectKey,
+                file.getSize(),
+                UploadMode.BACKEND_SINGLE,
+                "single_" + recordingId + "_" + UUID.randomUUID()
+        );
+
         // Mark UPLOADING
         session.setStatus(RecordingStatus.UPLOADING);
         recordingSessionRepository.save(session);
@@ -99,6 +126,12 @@ public class AudioUploadService {
             storageUploaded = true;
             String checksumSha256 = HexFormat.of().formatHex(digest.digest());
 
+            long verifiedBytes = audioStorageService.getObjectSize(objectKey);
+            if (verifiedBytes <= 0) {
+                verifiedBytes = file.getSize();
+            }
+
+            Instant now = Instant.now();
             // Persist audio asset metadata
             AudioAsset asset = audioAssetRepository.findByRecordingSessionId(recordingId)
                     .orElseGet(AudioAsset::new);
@@ -109,17 +142,21 @@ public class AudioUploadService {
             asset.setObjectKey(objectKey);
             asset.setOriginalFileName(file.getOriginalFilename() != null ? file.getOriginalFilename() : "audio." + extension);
             asset.setContentType(contentType);
-            asset.setFileSizeBytes(file.getSize());
+            asset.setFileSizeBytes(verifiedBytes);
             asset.setChecksumSha256(checksumSha256);
-            asset.setUploadedAt(Instant.now());
+            asset.setUploadedAt(now);
+            asset.setDeletionStatus("ACTIVE");
+            asset.setDeletedAt(null);
+            asset.setRetentionExpiresAt(now.plus(activePlan.getRetentionDays(), ChronoUnit.DAYS));
 
             audioAssetRepository.save(asset);
+            storageQuotaService.confirmReservation(reservation.getId(), verifiedBytes);
 
             // Finalize recording session
             session.setStatus(RecordingStatus.UPLOADED);
             session.setFileName(asset.getOriginalFileName());
             session.setMimeType(contentType);
-            session.setFileSizeBytes(file.getSize());
+            session.setFileSizeBytes(verifiedBytes);
             recordingSessionRepository.save(session);
 
             meetingProcessingService.enqueueTranscriptionForUploadedRecording(
@@ -150,6 +187,7 @@ public class AudioUploadService {
 
             session.setStatus(RecordingStatus.FAILED);
             recordingSessionRepository.save(session);
+            storageQuotaService.releaseReservation(reservation.getId(), UploadReservationStatus.ABORTED);
 
             throw new StorageOperationException("Audio upload operation failed: " + ex.getMessage(), ex);
         }
@@ -198,17 +236,21 @@ public class AudioUploadService {
         }
 
         String objectKey = asset.getObjectKey();
+        long assetBytes = asset.getFileSizeBytes() != null ? asset.getFileSizeBytes() : 0L;
+        User billingUser = subscriptionService.resolveBillingUserForOrganization(orgId);
 
-        // Remove from storage provider
-        try {
-            audioStorageService.removeObject(objectKey);
-            log.info("Deleted audio object from storage: {}", objectKey);
-        } catch (Exception ex) {
-            log.warn("Storage deletion warning for key={}: {}", objectKey, ex.getMessage());
+        // Two-phase deletion: mark PENDING_DELETION, confirm R2 deletion, then release quota
+        asset.setDeletionStatus("PENDING_DELETION");
+        audioAssetRepository.save(asset);
+
+        audioStorageService.removeObject(objectKey);
+        if (audioStorageService.doesObjectExist(objectKey)) {
+            throw new StorageOperationException("Failed to confirm object deletion in cloud storage");
         }
 
-        // Remove metadata
+        // Remove metadata and decrement used storage exactly once
         audioAssetRepository.delete(asset);
+        storageQuotaService.releaseStorageOnDeletion(billingUser.getId(), assetBytes);
 
         // Update recording session
         session.setFileName(null);

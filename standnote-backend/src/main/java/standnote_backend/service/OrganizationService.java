@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import standnote_backend.billing.service.QuotaEnforcementService;
 import standnote_backend.dtos.organization.CreateOrganizationRequestDto;
 import standnote_backend.dtos.organization.OrganizationDetailsResponseDto;
 import standnote_backend.dtos.organization.OrganizationResponseDto;
@@ -32,6 +33,7 @@ public class OrganizationService {
     private final OrganizationMemberRepository organizationMemberRepository;
     private final UserRepository userRepository;
     private final TenantSecurityService tenantSecurityService;
+    private final QuotaEnforcementService quotaEnforcementService;
 
     /**
      * Creates a new organization and assigns the authenticated user as OWNER.
@@ -39,6 +41,7 @@ public class OrganizationService {
      */
     @Transactional
     public OrganizationResponseDto createOrganization(CreateOrganizationRequestDto request, UUID userId) {
+        quotaEnforcementService.enforceWorkspaceCreationAllowed(userId);
         String normalizedSlug;
         if (request.getSlug() == null || request.getSlug().trim().isEmpty()) {
             normalizedSlug = generateUniqueSlug(request.getName().trim());
@@ -56,6 +59,7 @@ public class OrganizationService {
         Organization organization = Organization.builder()
                 .name(request.getName().trim())
                 .slug(normalizedSlug)
+                .billingUser(user)
                 .build();
 
         Organization savedOrg = organizationRepository.save(organization);

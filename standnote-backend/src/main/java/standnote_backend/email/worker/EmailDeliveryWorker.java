@@ -127,6 +127,16 @@ public class EmailDeliveryWorker {
                     payload.path("rawToken").asText(),
                     payload.path("expirationHours").asInt(72)
             );
+            case BILLING_SUBSCRIPTION_ACTIVATED,
+                    BILLING_PAYMENT_SUCCESS,
+                    BILLING_PAYMENT_FAILED,
+                    BILLING_SUBSCRIPTION_CANCELLED,
+                    BILLING_SUBSCRIPTION_EXPIRED,
+                    BILLING_STORAGE_WARNING -> templateService.renderBillingEmail(
+                    payload.path("fullName").asText("there"),
+                    payload.path("subject").asText("StandNote Billing Update"),
+                    payload.path("bodyText").asText("")
+            );
         };
     }
 }

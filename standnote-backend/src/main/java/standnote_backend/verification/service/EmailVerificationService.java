@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import standnote_backend.billing.service.SubscriptionService;
 import standnote_backend.email.config.EmailProperties;
 import standnote_backend.email.entity.EmailOutbox;
 import standnote_backend.email.enums.EmailType;
@@ -42,6 +43,7 @@ public class EmailVerificationService {
     private final EmailOutboxService outboxService;
     private final EmailProperties emailProperties;
     private final VerificationAttemptService attemptService;
+    private final SubscriptionService subscriptionService;
 
     private final SecureRandom secureRandom = new SecureRandom();
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
@@ -217,6 +219,7 @@ public class EmailVerificationService {
             user.setStatus(UserStatus.ACTIVE);
         }
         userRepository.saveAndFlush(user);
+        subscriptionService.ensureSparkSubscription(user);
         log.info("Email verified for userId={}", user.getId());
     }
 

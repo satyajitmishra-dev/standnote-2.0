@@ -29,5 +29,10 @@ public interface OrganizationMemberRepository extends JpaRepository<Organization
     long countByOrganizationIdAndRole(UUID organizationId, OrganizationRole role);
 
     long countByOrganizationId(UUID organizationId);
+
+    long countByUserIdAndRole(UUID userId, OrganizationRole role);
+
+    Optional<OrganizationMember> findFirstByOrganizationIdAndRoleOrderByCreatedAtAsc(
+            UUID organizationId, OrganizationRole role);
 }
 

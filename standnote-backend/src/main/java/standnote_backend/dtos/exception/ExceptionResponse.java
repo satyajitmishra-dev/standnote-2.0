@@ -1,6 +1,7 @@
 package standnote_backend.dtos.exception;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -36,6 +37,38 @@ public class ExceptionResponse {
     private String error;
 
     private String path;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Map<String, Object> details;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean upgradeAvailable;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String recommendedPlan;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String actionUrl;
+
+    public ExceptionResponse(
+            boolean success,
+            int status,
+            String errorCode,
+            String message,
+            Map<String, String> fieldErrors,
+            LocalDateTime timestamp,
+            String error,
+            String path
+    ) {
+        this.success = success;
+        this.status = status;
+        this.errorCode = errorCode;
+        this.message = message;
+        this.fieldErrors = fieldErrors != null ? fieldErrors : Collections.emptyMap();
+        this.timestamp = timestamp;
+        this.error = error;
+        this.path = path;
+    }
 
     public ExceptionResponse(LocalDateTime timestamp, int status, String error, String message, String path) {
         this.success = false;

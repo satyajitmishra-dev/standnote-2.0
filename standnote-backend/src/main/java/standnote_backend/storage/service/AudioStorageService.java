@@ -9,6 +9,7 @@ import standnote_backend.storage.provider.ObjectStorageProvider;
 
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -56,6 +57,42 @@ public class AudioStorageService {
     public boolean doesObjectExist(String objectKey) {
         String bucket = storageProperties.getBucket();
         return objectStorageProvider.objectExists(bucket, objectKey);
+    }
+
+    public long getObjectSize(String objectKey) {
+        String bucket = storageProperties.getBucket();
+        return objectStorageProvider.getObjectSize(bucket, objectKey);
+    }
+
+    public String createMultipartUpload(String objectKey, String contentType) {
+        String bucket = storageProperties.getBucket();
+        return objectStorageProvider.createMultipartUpload(bucket, objectKey, contentType);
+    }
+
+    public String createPresignedUploadPartUrl(String objectKey, String uploadId, int partNumber, long contentLength) {
+        String bucket = storageProperties.getBucket();
+        Duration expiration = Duration.ofMinutes(storageProperties.getPresignedUrlExpirationMinutes());
+        return objectStorageProvider.generatePresignedUploadPartUrl(
+                bucket, objectKey, uploadId, partNumber, contentLength, expiration);
+    }
+
+    public List<ObjectStorageProvider.UploadedPartInfo> listUploadedParts(String objectKey, String uploadId) {
+        String bucket = storageProperties.getBucket();
+        return objectStorageProvider.listUploadedParts(bucket, objectKey, uploadId);
+    }
+
+    public void completeMultipartUpload(
+            String objectKey,
+            String uploadId,
+            List<ObjectStorageProvider.CompletedPartInfo> parts
+    ) {
+        String bucket = storageProperties.getBucket();
+        objectStorageProvider.completeMultipartUpload(bucket, objectKey, uploadId, parts);
+    }
+
+    public void abortMultipartUpload(String objectKey, String uploadId) {
+        String bucket = storageProperties.getBucket();
+        objectStorageProvider.abortMultipartUpload(bucket, objectKey, uploadId);
     }
 
     public String getBucketName() {

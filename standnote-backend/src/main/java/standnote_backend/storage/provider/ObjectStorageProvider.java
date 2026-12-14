@@ -4,6 +4,7 @@ import standnote_backend.storage.enums.StorageProviderType;
 
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.List;
 
 public interface ObjectStorageProvider {
 
@@ -19,6 +20,34 @@ public interface ObjectStorageProvider {
 
     boolean objectExists(String bucket, String objectKey);
 
+    long getObjectSize(String bucket, String objectKey);
+
+    String createMultipartUpload(String bucket, String objectKey, String contentType);
+
+    String generatePresignedUploadPartUrl(
+            String bucket,
+            String objectKey,
+            String uploadId,
+            int partNumber,
+            long contentLength,
+            Duration expiration
+    );
+
+    List<UploadedPartInfo> listUploadedParts(String bucket, String objectKey, String uploadId);
+
+    void completeMultipartUpload(
+            String bucket,
+            String objectKey,
+            String uploadId,
+            List<CompletedPartInfo> parts
+    );
+
+    void abortMultipartUpload(String bucket, String objectKey, String uploadId);
+
     StorageProviderType getProviderType();
+
+    record CompletedPartInfo(int partNumber, String eTag) {}
+
+    record UploadedPartInfo(int partNumber, String eTag, long sizeBytes) {}
 }
 

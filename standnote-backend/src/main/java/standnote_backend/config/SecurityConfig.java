@@ -67,6 +67,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-email/otp",
                                 "/api/v1/auth/verify-email/link",
                                 "/api/v1/auth/resend-verification",
+                                "/api/v1/invitations/preview",
+                                "/api/v1/webhooks/razorpay"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/subscriptions/plans",
                                 "/api/v1/invitations/preview"
                         ).permitAll()
                         .requestMatchers(

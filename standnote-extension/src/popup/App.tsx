@@ -960,8 +960,15 @@ export const App: React.FC = () => {
                   )}
                   <button
                     type="button"
-                    onClick={handleResetRecording}
+                    onClick={() => openWebUrl('/settings/billing')}
                     className="btn !h-[46px] flex-1"
+                  >
+                    Open Billing
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetRecording}
+                    className="btn !h-[46px]"
                   >
                     Dismiss
                   </button>

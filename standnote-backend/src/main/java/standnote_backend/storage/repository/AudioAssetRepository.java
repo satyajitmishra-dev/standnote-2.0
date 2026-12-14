@@ -6,6 +6,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import standnote_backend.storage.entity.AudioAsset;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,5 +24,15 @@ public interface AudioAssetRepository extends JpaRepository<AudioAsset, UUID> {
     boolean existsByRecordingSessionId(UUID recordingSessionId);
 
     void deleteByRecordingSessionId(UUID recordingSessionId);
+
+    @Query("""
+            SELECT COALESCE(SUM(a.fileSizeBytes), 0)
+            FROM AudioAsset a
+            WHERE a.deletionStatus = 'ACTIVE'
+              AND a.recordingSession.organization.billingUser.id = :billingUserId
+            """)
+    long sumActiveFileSizeByBillingUserId(@Param("billingUserId") UUID billingUserId);
+
+    List<AudioAsset> findByDeletionStatusAndRetentionExpiresAtBefore(String deletionStatus, Instant cutoff);
 }
 

@@ -9,6 +9,7 @@ import standnote_backend.actionitem.enums.ExtractionStatus;
 import standnote_backend.actionitem.repository.ActionExtractionJobRepository;
 import standnote_backend.actionitem.service.ActionExtractionAiService;
 import standnote_backend.actionitem.service.ActionExtractionStateService;
+import standnote_backend.billing.service.QuotaEnforcementService;
 import standnote_backend.meeting.entity.Meeting;
 import standnote_backend.meeting.repository.MeetingRepository;
 import standnote_backend.processing.entity.ProcessingJob;
@@ -58,6 +59,7 @@ public class ProcessingJobExecutionService {
     private final SummaryChunkingService summaryChunkingService;
     private final SummaryPromptBuilder summaryPromptBuilder;
     private final SummaryProperties summaryProperties;
+    private final QuotaEnforcementService quotaEnforcementService;
 
     private final ActionExtractionJobRepository extractionJobRepository;
     private final ActionExtractionAiService actionExtractionAiService;
@@ -120,6 +122,12 @@ public class ProcessingJobExecutionService {
         }
 
         UUID transcriptionId = transcription.getId();
+        UUID orgId = job.getOrganization().getId();
+        long estimatedSeconds = (session.getDurationSeconds() != null && session.getDurationSeconds() > 0)
+                ? session.getDurationSeconds()
+                : 60L;
+        quotaEnforcementService.reserveTranscriptionAllowance(orgId, estimatedSeconds);
+
         try {
             transcriptionStateService.markProcessing(transcriptionId);
             TranscriptionOptions options = TranscriptionOptions.builder()
@@ -135,8 +143,13 @@ public class ProcessingJobExecutionService {
                         options
                 );
                 transcriptionStateService.saveCompletedTranscription(transcriptionId, result);
+                long actualSeconds = result.getDurationSeconds() != null && result.getDurationSeconds() > 0
+                        ? Math.round(result.getDurationSeconds())
+                        : estimatedSeconds;
+                quotaEnforcementService.confirmTranscriptionUsage(orgId, estimatedSeconds, actualSeconds, true);
             }
         } catch (Exception ex) {
+            quotaEnforcementService.releaseTranscriptionReservation(orgId, estimatedSeconds);
             transcriptionStateService.markFailed(transcriptionId, "TRANSCRIPTION_FAILED", ex.getMessage());
             throw ex;
         }

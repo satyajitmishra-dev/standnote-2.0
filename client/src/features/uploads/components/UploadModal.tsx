@@ -23,6 +23,10 @@ export const UploadModal: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [meetingTitle, setMeetingTitle] = useState('');
   const [meetingType, setMeetingType] = useState('architecture');
+  const [upgradePrompt, setUpgradePrompt] = useState<{
+    recommendedPlan?: string;
+    actionUrl?: string;
+  } | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -73,6 +77,7 @@ export const UploadModal: React.FC = () => {
     if (!selectedFile) return;
 
     abortControllerRef.current = new AbortController();
+    setUpgradePrompt(null);
     dispatch(setUploadState({ isUploading: true, error: null }));
 
     try {
@@ -91,9 +96,15 @@ export const UploadModal: React.FC = () => {
         dispatch(fetchMeetings(activeOrgId));
       }
     } catch (err: any) {
-      if (err?.name === 'CanceledError' || err?.message === 'canceled') {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError' || err?.message === 'canceled') {
         dispatch(setUploadState({ isUploading: false, error: 'Upload was canceled.' }));
       } else {
+        if (err?.upgradeAvailable || err?.recommendedPlan || err?.errorCode === 'STORAGE_LIMIT_EXCEEDED' || err?.errorCode === 'FILE_SIZE_LIMIT_EXCEEDED') {
+          setUpgradePrompt({
+            recommendedPlan: err?.recommendedPlan,
+            actionUrl: err?.actionUrl || '/billing/plans',
+          });
+        }
         dispatch(setUploadState({ isUploading: false, error: err?.message || 'Upload failed.' }));
       }
     }
@@ -127,7 +138,7 @@ export const UploadModal: React.FC = () => {
               Upload Meeting Recording
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Audio, video, or transcript files up to 150MB
+              Audio &amp; video recordings (plan limit: 100 MB – 5 GB)
             </p>
           </div>
           <button
@@ -142,9 +153,41 @@ export const UploadModal: React.FC = () => {
         {/* Content */}
         <div className="p-6 space-y-4">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs space-y-2">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+              {upgradePrompt && (
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch(closeUploadModal());
+                      navigate(
+                        upgradePrompt.recommendedPlan
+                          ? `/billing/plans?recommended=${upgradePrompt.recommendedPlan}`
+                          : upgradePrompt.actionUrl || '/billing/plans'
+                      );
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#0084FF] text-white font-semibold text-[11px] hover:bg-[#319AFF] cursor-pointer"
+                  >
+                    {upgradePrompt.recommendedPlan
+                      ? `Upgrade to ${upgradePrompt.recommendedPlan}`
+                      : 'Upgrade Plan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch(closeUploadModal());
+                      navigate('/settings/billing');
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-rose-500/30 font-semibold text-[11px] cursor-pointer"
+                  >
+                    Manage Storage
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

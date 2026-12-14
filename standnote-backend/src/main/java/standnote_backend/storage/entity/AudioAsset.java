@@ -75,6 +75,16 @@ public class AudioAsset {
     @Column(name = "uploaded_at", nullable = false)
     private Instant uploadedAt;
 
+    @Column(name = "deletion_status", nullable = false, length = 30)
+    @Builder.Default
+    private String deletionStatus = "ACTIVE";
+
+    @Column(name = "deleted_at")
+    private Instant deletedAt;
+
+    @Column(name = "retention_expires_at")
+    private Instant retentionExpiresAt;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

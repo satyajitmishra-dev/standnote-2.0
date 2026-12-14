@@ -5,6 +5,9 @@ export interface NormalizedApiError {
   errorCode?: string;
   fieldErrors?: Record<string, string>;
   details?: Record<string, any>;
+  upgradeAvailable?: boolean;
+  recommendedPlan?: string;
+  actionUrl?: string;
   isNetworkError: boolean;
   isBackendUnreachable: boolean;
 }
@@ -15,6 +18,9 @@ export class ApiError extends Error {
   errorCode?: string;
   fieldErrors?: Record<string, string>;
   details?: Record<string, any>;
+  upgradeAvailable?: boolean;
+  recommendedPlan?: string;
+  actionUrl?: string;
   isNetworkError: boolean;
   isBackendUnreachable: boolean;
 
@@ -26,6 +32,9 @@ export class ApiError extends Error {
     this.errorCode = normalized.errorCode;
     this.fieldErrors = normalized.fieldErrors;
     this.details = normalized.details;
+    this.upgradeAvailable = normalized.upgradeAvailable;
+    this.recommendedPlan = normalized.recommendedPlan;
+    this.actionUrl = normalized.actionUrl;
     this.isNetworkError = normalized.isNetworkError;
     this.isBackendUnreachable = normalized.isBackendUnreachable;
   }
@@ -80,6 +89,9 @@ export const normalizeError = (error: any): NormalizedApiError => {
       errorCode,
       fieldErrors,
       details: data?.details,
+      upgradeAvailable: data?.upgradeAvailable,
+      recommendedPlan: data?.recommendedPlan,
+      actionUrl: data?.actionUrl,
       isNetworkError: false,
       isBackendUnreachable: false,
     };
